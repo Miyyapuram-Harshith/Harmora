@@ -44,7 +44,7 @@ Run `.venv/bin/python -m backend.chord_check` for the independent harmony smoke 
 ## Spotify and YouTube
 Use **Find a song**. Paste an https://open.spotify.com track, playlist or album link and select **Load player**. The official widget handles logins, previews and availability. Close it to return to local audio. For YouTube, paste a video URL and follow the external link. You can also enter a title and choose **Search on Spotify** or **Search on YouTube** without keys.
 
-For notes, upload your own authorized recording of the same version. The player and the local transcription are independent. Harmora does not know whether they match. The Spotify view allows manual reading of timestamps, chords and tab with all Harmora audio controls disabled. YouTube playback remains in its own tab. No stream audio enters inference. Notes only cover the uploaded clip, currently up to 60 seconds.
+For notes, upload your own authorized recording of the same version. The player and the local transcription are independent. Harmora does not know whether they match. The Spotify view allows manual reading of timestamps, chords and tab with all Harmora audio controls disabled. YouTube playback remains in its own tab. No stream audio enters inference. Notes only cover the uploaded clip, currently up to 10 minutes.
 
 ### Optional in-app search
 Configure only the providers you use in the ignored file web/.env.local. Restart Next after changes. Keep credentials server-side and never paste them in chat or commit them.
@@ -53,3 +53,6 @@ Configure only the providers you use in the ignored file web/.env.local. Restart
 - YouTube uses [Data API v3 search](https://developers.google.com/youtube/v3/docs/search/list). Enable it and set YOUTUBE_API_KEY with API restrictions. Search filters for music videos using strict SafeSearch.
 
 Search returns up to ten items at a time and depends on the provider's availability, market, permissions and quotas. No complete catalog is downloaded. Run the catalog tests from web with Node 22.18+ using `node --experimental-strip-types --test catalog.test.mjs`. These tests use simulated provider responses. See [data flow](docs/architecture.md) for privacy details.
+
+## Larger uploads and charts
+The local uploader accepts up to 200 MiB and ten minutes of decoded audio per request. Long, dense performances can take longer to process. On the home page the Apple Music India most-played list shows the top five, expandable to ten. The visible page checks for changes every five minutes. The displayed time is the feed timestamp in IST. These are popularity rankings, not instantaneous play counts. No catalog credentials are needed. Select a song to open it on Apple Music.

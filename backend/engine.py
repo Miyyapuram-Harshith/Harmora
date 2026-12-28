@@ -3,7 +3,10 @@ from hashlib import sha256
 from pathlib import Path
 
 import basic_pitch
-from basic_pitch.inference import Model, predict
+import numpy as np
+from basic_pitch.constants import AUDIO_N_SAMPLES, AUDIO_SAMPLE_RATE, ANNOT_N_FRAMES, FFT_HOP
+from basic_pitch.inference import Model, get_audio_input
+from basic_pitch.note_creation import output_to_notes_polyphonic, get_pitch_bends
 from pydantic import BaseModel
 from .practice import Practice
 
@@ -36,9 +39,33 @@ class BasicPitch:
         return Model(WEIGHTS)
 
     def infer(self, wav: Path) -> list[Note]:
-        _, _, events = predict(wav, self.load(), multiple_pitch_bends=True)
-        return sorted(
-            (Note(start=a, end=b, midi=p, activation=v, bends=bends or [])
-             for a, b, p, v, bends in events),
-            key=lambda n: (n.start, n.midi),
+        # Match Basic Pitch's 30-frame overlap. Its rounded 86 fps trim
+        # discards several seconds at ten minutes. Track sample positions instead.
+        overlap = 30 * FFT_HOP
+        hop = AUDIO_N_SAMPLES - overlap
+        width = ANNOT_N_FRAMES - 30
+        model = self.load()
+        parts = {"note": [], "onset": [], "contour": []}
+        for window, _, length in get_audio_input(wav, overlap, hop):
+            for key, values in model.predict(window).items():
+                parts[key].append(values[0, 15:-15].copy())
+
+        def position(index):
+            window, frame = divmod(index, width)
+            return window * hop + frame * FFT_HOP
+
+        indices = np.arange(len(parts["note"]) * width)
+        count = int(np.searchsorted(position(indices), length))
+        outputs = {k: np.concatenate(v)[:count] for k, v in parts.items()}
+        events = output_to_notes_polyphonic(
+            outputs["note"], outputs["onset"], onset_thresh=.5, frame_thresh=.3,
+            infer_onsets=True, min_note_len=11, min_freq=None, max_freq=None,
+            melodia_trick=True,
         )
+        notes = [
+            Note(start=position(a) / AUDIO_SAMPLE_RATE,
+                 end=min(position(b), length) / AUDIO_SAMPLE_RATE,
+                 midi=p, activation=v, bends=bends or [])
+            for a, b, p, v, bends in get_pitch_bends(outputs["contour"], events)
+        ]
+        return sorted(notes, key=lambda n: (n.start, n.midi))

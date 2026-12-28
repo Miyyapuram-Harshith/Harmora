@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, LoaderCircle, CirclePlay } from "lucide-react";
 
+import Trending from "./trending";
 import Catalog from "./catalog";
 import Practice, {type Guide} from "./practice";
 
@@ -88,7 +89,7 @@ export default function Home(){
     try {
       const file=selected ?? new File([await (await fetch(chords?"/chords.wav":"/leaps.wav")).blob()],chords?"Chords.wav":"Leaps.wav",{type:"audio/wav"});
       if(!/\.(wav|mp3|flac|m4a|mov|mp4)$/i.test(file.name)) throw Error("Choose one of the listed formats.");
-      if(file.size>20*1024**2) throw Error("Choose a file up to 20 MiB.");
+      if(file.size>200*1024**2) throw Error("Choose a file up to 200 MiB.");
       const res=await fetch("http://127.0.0.1:8000/v1/transcriptions",{
         method:"POST",body:file,headers:{"Content-Type":"application/octet-stream","X-File-Extension":file.name.split(".").pop()!.toLowerCase()}
       });
@@ -109,15 +110,17 @@ export default function Home(){
           <h1 className="relative">Music,<br/><em>understood.</em></h1>
           <p className="relative">Explore notes, chords, piano keys and guitar tabs.</p>
         </section>)}
-      <Catalog listening={listening} onListen={setListening}/>
+      {review && <Catalog listening={listening} onListen={setListening}/>}
       {review?<><button className="back flex items-center gap-2" onClick={()=>setReview(undefined)}><ArrowLeft size={17}/>New transcription</button><Review reading={!!listening} {...review}/></>:
-      <>
+      <div className={listening?"":"discover"}>
+        <div className="min-w-0">
+        <Catalog listening={listening} onListen={setListening}/>
         <section className="drop flex flex-col items-center text-center" data-drag={drag}
           onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
           onDrop={e=>{e.preventDefault();setDrag(false);const f=e.dataTransfer.files[0];if(f)void run(f)}}>
           {busy?<LoaderCircle className="motion-safe:animate-spin" size={34}/>:<FileAudio size={34} strokeWidth={1.4}/>}
           <h2 role="status">{busy?"Listening for notes…":"Drop your recording here"}</h2>
-          <p>WAV, MP3, FLAC, M4A, MP4 or MOV · 60 seconds · 20 MiB max</p>
+          <p>WAV, MP3, FLAC, M4A, MP4 or MOV · 10 minutes · 200 MiB max</p>
           <input ref={input} hidden type="file" accept=".mp3,.wav,.flac,.m4a,.mp4,.mov" onChange={e=>{
             const f=e.target.files?.[0];if(f)void run(f);e.target.value="";
           }}/>
@@ -129,7 +132,9 @@ export default function Home(){
           <button className="flex items-center gap-2" disabled={busy} onClick={()=>run()}><CirclePlay size={18}/>Try a synthetic melody</button>
           <button className="flex items-center gap-2" disabled={busy} onClick={()=>run(undefined,true)}><CirclePlay size={18}/>Try a chord study</button>
         </div>
-      </>}
+        </div>
+        {!listening && <Trending/>}
+      </div>}
     </main>
   </div>
 }

@@ -35,10 +35,10 @@ def test_formats(client, tmp_path, extension):
     assert any(n["midi"] == 67 for n in res.json()["notes"])
 
 
-@pytest.mark.parametrize("seconds,status", [(0.1, 422), (1, 200), (61, 413)])
+@pytest.mark.parametrize("seconds,status", [(0.1, 422), (1, 200), (61, 200), (600, 200), (600.1, 413)])
 def test_duration(client, seconds, status):
     buf = BytesIO()
-    sf.write(buf, np.zeros(round(seconds * main.RATE)), main.RATE, format="WAV")
+    sf.write(buf, np.zeros(round(seconds * main.RATE), dtype=np.int16), main.RATE, format="WAV")
     res = client.post(ROUTE, headers=HEADERS, content=buf.getvalue())
     assert res.status_code == status
     if status == 200:
@@ -51,3 +51,27 @@ def test_rejections(client, monkeypatch):
         assert client.post(ROUTE, content=data, headers=HEADERS).status_code == 422
     monkeypatch.setattr(main, "LIMIT", 5)
     assert client.post(ROUTE, content=b"123456", headers=HEADERS).status_code == 413
+
+def test_size_guards(client, monkeypatch):
+    assert main.LIMIT == 200 * 1024**2
+    response = client.post(ROUTE, content=b"x", headers={
+        **HEADERS, "content-length": str(main.LIMIT + 1)})
+    assert response.status_code == 413
+    monkeypatch.setattr(main, "LIMIT", 8)
+    assert client.post(ROUTE, content=iter([b"1234", b"56789"]), headers=HEADERS).status_code == 413
+
+
+def test_end_of_ten_minute_upload(client):
+    audio = np.zeros(600 * main.RATE, dtype=np.int16)
+    clip, _ = sf.read(BytesIO(synth(CASES["leaps"])), dtype="int16")
+    audio[-len(clip):] = clip
+    buf = BytesIO()
+    sf.write(buf, audio, main.RATE, format="WAV")
+    assert len(buf.getvalue()) > 20 * 1024**2
+    response = client.post(ROUTE, content=buf.getvalue(), headers=HEADERS)
+    assert response.status_code == 200
+    notes = response.json()["notes"]
+    offset = 600 - len(clip) / main.RATE
+    for pitch, start, end in CASES["leaps"]:
+        assert any(n["midi"] == pitch and abs(n["start"] - offset - start) <= .05
+                   and abs(n["end"] - offset - end) <= .12 for n in notes), notes

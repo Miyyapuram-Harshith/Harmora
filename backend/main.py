@@ -21,7 +21,8 @@ app.add_middleware(
     allow_methods=["POST"],
     allow_headers=["Content-Type", "X-File-Extension"],
 )
-LIMIT = 20 * 1024**2
+LIMIT = 200 * 1024**2
+MAX_SECONDS = 600
 RATE = 22050
 slot = asyncio.Lock()
 adapter = BasicPitch()
@@ -33,17 +34,17 @@ def analyze(source: Path) -> Transcription:
         get_ffmpeg_exe(), "-nostdin", "-v", "error", "-xerror",
         "-protocol_whitelist", "file", "-format_whitelist", "wav,flac,mp3,mov",
         "-threads", "2", "-i", str(source), "-map", "0:a:0",
-        "-map_metadata", "-1", "-t", "61", "-ac", "1", "-ar", str(RATE),
+        "-map_metadata", "-1", "-t", str(MAX_SECONDS + 1), "-ac", "1", "-ar", str(RATE),
         "-c:a", "pcm_s16le", str(wav),
     ]
     try:
-        subprocess.run(args, timeout=20, check=True, capture_output=False,
+        subprocess.run(args, timeout=90, check=True, capture_output=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         duration = sf.info(wav).duration
     except (subprocess.SubprocessError, sf.LibsndfileError):
         raise HTTPException(422, "Could not decode the first audio track.") from None
-    if duration > 60:
-        raise HTTPException(413, "Choose a clip up to 60 seconds.")
+    if duration > MAX_SECONDS:
+        raise HTTPException(413, "Choose a clip up to 10 minutes.")
     if duration < 0.25:
         raise HTTPException(422, "Choose at least 0.25 seconds of audio.")
     samples, _ = sf.read(wav, dtype="int16")
@@ -61,6 +62,9 @@ async def transcribe(request: Request) -> Transcription:
     if (ext not in {"wav", "mp3", "flac", "m4a", "mov", "mp4"}
             or request.headers.get("content-type") != "application/octet-stream"):
         raise HTTPException(415, "Unsupported upload format.")
+    length = request.headers.get("content-length")
+    if length and length.isdecimal() and (len(length) > 12 or int(length) > LIMIT):
+        raise HTTPException(413, "Choose a file up to 200 MiB.")
     if slot.locked():
         raise HTTPException(429, "A clip is already processing. Try again shortly.")
     async with slot:
@@ -69,7 +73,7 @@ async def transcribe(request: Request) -> Transcription:
             with source.open("wb") as output:
                 async for chunk in request.stream():
                     if output.tell() + len(chunk) > LIMIT:
-                        raise HTTPException(413, "Choose a file up to 20 MiB.")
+                        raise HTTPException(413, "Choose a file up to 200 MiB.")
                     output.write(chunk)
             if not source.stat().st_size:
                 raise HTTPException(422, "Empty recording.")
