@@ -35,3 +35,8 @@ See [architecture and API](docs/architecture.md), [research](docs/research.md), 
 Use **Try a synthetic melody** to run the bundled WAV through the local server. Select a note to seek or choose Sa for chromatic Hindustani shorthand. Sa is manual. No scale snapping, instrument assignment or automatic raga analysis is applied. The note table shows raw model activation. Pitch bend bins are available in the API. See the [measured results and limitations](docs/benchmark.md#measured-baseline).
 
 This checkout also has an ignored local uv executable at .tools/bin/uv. With dependencies already installed you can skip setup and start the two servers directly. The built UI runs with npm start from web.
+
+## Instrument practice
+Choose **Try a chord study** or upload a clip. Click a chord to seek, slow the source to 0.5× and pause to inspect the keys. In Guitar, select a time in the six-line tab to replay the attack. Choose a practice pattern and tempo and use **Hear one bar** when a chord shape is available. The previews are synthesized exercises. For a single melody the tab and piano work without accompanying chords.
+
+Run `.venv/bin/python -m backend.chord_check` for the independent harmony smoke test. The [benchmark report](docs/benchmark.md) records its missed chord. Rebuild both services together when updating from the earlier API.

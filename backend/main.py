@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .engine import BasicPitch, Transcription
+from .practice import practice
 
 app = FastAPI(title="Harmora")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
@@ -47,7 +48,7 @@ def analyze(source: Path) -> Transcription:
         raise HTTPException(422, "Choose at least 0.25 seconds of audio.")
     samples, _ = sf.read(wav, dtype="int16")
     notes = adapter.infer(wav) if samples.any() else []
-    return Transcription(model=adapter.name, duration=duration, notes=notes)
+    return Transcription(model=adapter.name, duration=duration, notes=notes, practice=practice(notes))
 
 
 @app.post("/v1/transcriptions", openapi_extra={

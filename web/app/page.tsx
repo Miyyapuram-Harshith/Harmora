@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, LoaderCircle, CirclePlay } from "lucide-react";
 
+import Practice, {type Guide} from "./practice";
+
 type Note = {midi:number; start:number; end:number; activation:number; bends:number[]};
-type Result = {model:string; duration:number; notes:Note[]};
+type Result = {practice:Guide;model:string; duration:number; notes:Note[]};
 const names = "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ");
 const swaras = "Sa r R g G M m P d D n N".split(" ");
 const pitch = (m:number) => names[m%12] + (Math.floor(m/12)-1);
@@ -29,6 +31,7 @@ function Review({result,file}:{result:Result;file:File}) {
   },[file]);
   const seek=(start:number)=>{
     const el=player.current!;
+    setTime(start);
     el.currentTime=start;
     el.play().catch(()=>setUnsupported(true));
   };
@@ -37,7 +40,13 @@ function Review({result,file}:{result:Result;file:File}) {
     <h1 className="break-all">{file.name}</h1>
     <audio ref={player} controls className="w-full my-6" onError={()=>setUnsupported(true)}
       onTimeUpdate={e=>setTime(e.currentTarget.currentTime)}/>
+    <label className="flex gap-3 items-center text-sm">Playback speed
+      <select defaultValue="1" onChange={e=>{player.current!.playbackRate=Number(e.target.value)}}>
+        {[.5,.75,1,1.25].map(r=><option key={r} value={r}>{r}×</option>)}
+      </select>
+    </label>
     {unsupported && <p role="status">This browser couldn’t play the source. Try a WAV file for playback.</p>}
+    {result.practice?.attacks.length>0 && <Practice data={result.practice} time={time} seek={seek}/>}
     <div className="flex gap-4 justify-between flex-wrap items-center">
       <h2>{result.notes.length} detected notes</h2>
       <label>Sa <select value={sa} onChange={e=>setSa(e.target.value)}>
@@ -66,11 +75,11 @@ export default function Home(){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [review,setReview]=useState<{file:File;result:Result}>();
-  async function run(selected?:File){
+  async function run(selected?:File,chords=false){
     if(busy) return;
     setError(""); setBusy(true);
     try {
-      const file=selected ?? new File([await (await fetch("/leaps.wav")).blob()],"Leaps.wav",{type:"audio/wav"});
+      const file=selected ?? new File([await (await fetch(chords?"/chords.wav":"/leaps.wav")).blob()],chords?"Chords.wav":"Leaps.wav",{type:"audio/wav"});
       if(!/\.(wav|mp3|flac|m4a|mov|mp4)$/i.test(file.name)) throw Error("Choose one of the listed formats.");
       if(file.size>20*1024**2) throw Error("Choose a file up to 20 MiB.");
       const res=await fetch("http://127.0.0.1:8000/v1/transcriptions",{
@@ -93,7 +102,7 @@ export default function Home(){
         <section className="hero relative">
           <Strings/>
           <h1 className="relative">Music,<br/><em>understood.</em></h1>
-          <p className="relative">Turn a recording into notes you can explore and replay.</p>
+          <p className="relative">Explore notes, chords, piano keys and guitar tabs.</p>
         </section>
         <section className="drop flex flex-col items-center text-center" data-drag={drag}
           onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
@@ -110,6 +119,7 @@ export default function Home(){
         <div className="below flex items-center justify-between flex-wrap gap-4">
           <span className="flex items-center gap-2"><LockKeyhole size={15}/>Processed locally. Upload only authorized recordings.</span>
           <button className="flex items-center gap-2" disabled={busy} onClick={()=>run()}><CirclePlay size={18}/>Try a synthetic melody</button>
+          <button className="flex items-center gap-2" disabled={busy} onClick={()=>run(undefined,true)}><CirclePlay size={18}/>Try a chord study</button>
         </div>
       </>}
     </main>

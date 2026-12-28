@@ -21,3 +21,19 @@ Both rules gave precision, recall and F1 of 1.000 with zero extras or misses. Ma
 Ten pytest cases passed including transcodes and video tracks in MP4 and MOV. Next production build and strict TypeScript check passed. Browser smoke test returned six events for Leaps and rendered C-relative swaras. Browser codec coverage and mobile accessibility remain unverified. Basic Pitch emits backend availability warnings. resampy uses deprecated pkg_resources, so setuptools is pinned. Starlette warns about the httpx test client dependency. The local FFmpeg build has GPL enabled. Review distribution before packaging.
 
 No independent expert-annotated recordings or cleared commercial corpus were supplied. Other adapters have a source review only. Calibration, continuous pitch accuracy and comparative model rankings remain unresolved. Do not publish a general accuracy percentage.
+
+## Six-chord audio smoke test
+Run the chord_check module with the same model and locked environment. The original demo web/public/chords.wav contains six 1.2 s harmonic triads, spaced 1.5 s apart. Compare the exact chord and bass at the annotated center of each through the upload API. No label counts as a miss.
+
+| Seconds | Reference | Estimated |
+|---|---|---|
+| 0.9 | C | unresolved |
+| 2.4 | Em | Em |
+| 3.9 | F | F |
+| 5.4 | G | G |
+| 6.9 | Am | Am |
+| 8.4 | C/E | C/E |
+
+5 of 6 midpoint matches. The initial C attack included an extra D5 estimate. F and G had only short matched spans. This does not measure boundary accuracy or penalize all extra labels. The earlier 27-note evaluation is unchanged and excludes these chords. Unit tests check exact reference inversions and sampled tab round trips, plus pitch-class and bass consistency of available strum shapes across supported templates. Neither the original instrument positions nor strokes can be validated from this fixture.
+
+Chord study WAV SHA-256 is d5f6c8730472fb7a423adec5a45e771b66fbf3bb2e002ed9fcf708134248d286. All 14 tests passed. Browser checks exercised both themes, keyboard selection, piano preview and the practice rhythm controls.

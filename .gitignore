@@ -10,3 +10,4 @@ node_modules/
 uploads/
 *.wav
 !web/public/leaps.wav
+!web/public/chords.wav

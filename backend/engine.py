@@ -5,6 +5,7 @@ from pathlib import Path
 import basic_pitch
 from basic_pitch.inference import Model, predict
 from pydantic import BaseModel
+from .practice import Practice
 
 WEIGHTS = Path(basic_pitch.__file__).parent / "saved_models/icassp_2022/nmp.onnx"
 DIGEST = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
@@ -22,6 +23,7 @@ class Transcription(BaseModel):
     model: str
     duration: float
     notes: list[Note]
+    practice: Practice
 
 
 class BasicPitch:
