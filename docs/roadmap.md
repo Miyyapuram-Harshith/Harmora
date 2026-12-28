@@ -1,0 +1,6 @@
+# Delivery gates
+1. Local upload, real single-model inference, note inspection, deterministic synthetic regression and documented limits.
+2. Collect consented multilingual excerpts and expert references. Evaluate independent pitch, separation, instrument, tonic, beat and chord baselines. Add microphone capture and user-selected Sa. Require per-slice error reports before model selection.
+3. Preserve fine pitch trajectories and evaluate ornaments. Add swara and Western views, shruti, scale and harmony analysis, inversions, tala, laya and raga hypotheses with abstention. Verify acoustically against harmonics and attacks. Only fuse if held-out results beat single models. Calibrate on a separate split.
+4. Add corrections, synchronized piano roll and falling notes, hand allocation, guitar fretboard, alternate positions, tab and chord diagrams. Validate reach and transitions with players. Round-trip MIDI and MusicXML with explicit loss reports. Evaluate Tone.js, Web Audio and music21 here.
+5. Add opt-in PostgreSQL projects, deletion and retention controls. Review Spotify terms before metadata-only linking. No protected stream access. Release only after license, security, accessibility and hardware reviews.

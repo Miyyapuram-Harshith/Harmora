@@ -1,0 +1,44 @@
+@import "tailwindcss";
+.shell{
+ --bg:#101412;--panel:#181e1b;--ink:#f6f2e9;--soft:#b4bbb5;--line:#363e38;--gold:#e3bd80;--button:#e3bd80;
+ background:var(--bg);color:var(--ink);min-height:100svh;padding:0 6vw 50px;
+ font:16px/1.55 system-ui,sans-serif;color-scheme:dark
+}
+.light{--bg:#f9f6ef;--panel:#fffdf9;--ink:#202921;--soft:#586057;--line:#ded6c7;--gold:#855514;color-scheme:light}
+header{height:88px;border-bottom:1px solid var(--line)}
+.brand,h1,h2{font-family:Georgia,serif}
+.brand{font-size:30px;letter-spacing:-1px}
+.brand svg,em,.drop>svg,.below button,.back,td button,.label,.strings{color:var(--gold)}
+.theme,select{border:1px solid var(--line);padding:10px;border-radius:30px}
+button,select{cursor:pointer}
+button:hover{opacity:.8}
+button:disabled{opacity:.65;cursor:wait}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+main{max-width:1050px;margin:auto}
+.hero{padding:clamp(38px,6vh,84px) 0 38px}
+h1{font-size:clamp(66px,8vw,112px);letter-spacing:-.06em;line-height:.97}
+.strings{position:absolute;width:60%;right:-3%;top:48%;transform:translateY(-50%)}
+p,.below{color:var(--soft)}
+.hero p{margin-top:24px;font-size:18px}
+.drop{background:var(--panel);border:1px dashed color-mix(in srgb,var(--gold) 56%,transparent);border-radius:20px;padding:34px 18px}
+.drop[data-drag=true],tr[data-active=true]{background:color-mix(in srgb,var(--gold) 14%,var(--bg))}
+.drop>*:not(button){pointer-events:none}
+h2{font-size:clamp(26px,3vw,32px);letter-spacing:-.03em}
+.drop h2{margin:10px 0 2px}
+.drop p,.below,.review p{font-size:14px}
+.primary{background:var(--button);color:#201d18;border-radius:40px;padding:13px 26px;margin-top:24px;font-weight:600}
+.below{margin-top:22px}
+[role=alert]{margin-top:16px;color:var(--gold)}
+.back{margin:30px 0}
+.review h1{font-size:clamp(34px,5vw,64px)}
+.review p{margin:14px 0}
+.label{text-transform:uppercase;letter-spacing:.14em}
+table{text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:12px;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--panel);font-weight:500}
+@media(max-width:760px){
+ header{height:72px}.strings{opacity:.24;width:78%;right:0;top:40%}
+ .hero p{font-size:16px;max-width:330px}.hero h1{font-size:clamp(48px,15vw,82px)}
+ .below{justify-content:center;text-align:center}.below span{font-size:12px}
+ .drop{padding:26px 14px}.drop p{max-width:260px}
+}

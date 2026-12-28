@@ -1,0 +1,75 @@
+import asyncio
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from imageio_ffmpeg import get_ffmpeg_exe
+import soundfile as sf
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .engine import BasicPitch, Transcription
+
+app = FastAPI(title="Harmora")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
+    allow_methods=["POST"],
+    allow_headers=["Content-Type", "X-File-Extension"],
+)
+LIMIT = 20 * 1024**2
+RATE = 22050
+slot = asyncio.Lock()
+adapter = BasicPitch()
+
+
+def analyze(source: Path) -> Transcription:
+    wav = source.with_suffix(".wav")
+    args = [
+        get_ffmpeg_exe(), "-nostdin", "-v", "error", "-xerror",
+        "-protocol_whitelist", "file", "-format_whitelist", "wav,flac,mp3,mov",
+        "-threads", "2", "-i", str(source), "-map", "0:a:0",
+        "-map_metadata", "-1", "-t", "61", "-ac", "1", "-ar", str(RATE),
+        "-c:a", "pcm_s16le", str(wav),
+    ]
+    try:
+        subprocess.run(args, timeout=20, check=True, capture_output=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        duration = sf.info(wav).duration
+    except (subprocess.SubprocessError, sf.LibsndfileError):
+        raise HTTPException(422, "Could not decode the first audio track.") from None
+    if duration > 60:
+        raise HTTPException(413, "Choose a clip up to 60 seconds.")
+    if duration < 0.25:
+        raise HTTPException(422, "Choose at least 0.25 seconds of audio.")
+    samples, _ = sf.read(wav, dtype="int16")
+    notes = adapter.infer(wav) if samples.any() else []
+    return Transcription(model=adapter.name, duration=duration, notes=notes)
+
+
+@app.post("/v1/transcriptions", openapi_extra={
+    "requestBody": {"required": True, "content": {
+        "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+    }}
+})
+async def transcribe(request: Request) -> Transcription:
+    ext = request.headers.get("x-file-extension", "").lower()
+    if (ext not in {"wav", "mp3", "flac", "m4a", "mov", "mp4"}
+            or request.headers.get("content-type") != "application/octet-stream"):
+        raise HTTPException(415, "Unsupported upload format.")
+    if slot.locked():
+        raise HTTPException(429, "A clip is already processing. Try again shortly.")
+    async with slot:
+        with TemporaryDirectory(prefix="harmora-") as directory:
+            source = Path(directory) / "input.bin"
+            with source.open("wb") as output:
+                async for chunk in request.stream():
+                    if output.tell() + len(chunk) > LIMIT:
+                        raise HTTPException(413, "Choose a file up to 20 MiB.")
+                    output.write(chunk)
+            if not source.stat().st_size:
+                raise HTTPException(422, "Empty recording.")
+            return await run_in_threadpool(analyze, source)

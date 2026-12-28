@@ -1,0 +1,117 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, LoaderCircle, CirclePlay } from "lucide-react";
+
+type Note = {midi:number; start:number; end:number; activation:number; bends:number[]};
+type Result = {model:string; duration:number; notes:Note[]};
+const names = "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ");
+const swaras = "Sa r R g G M m P d D n N".split(" ");
+const pitch = (m:number) => names[m%12] + (Math.floor(m/12)-1);
+
+function Strings() {
+  return <svg className="strings" aria-hidden="true" viewBox="0 0 640 320" fill="none">
+    <defs><linearGradient id="wire"><stop stopColor="currentColor" stopOpacity="0"/><stop offset=".45" stopColor="currentColor"/><stop offset=".84" stopColor="currentColor"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
+    {Array.from({length:54},(_,i)=><path key={i} stroke="url(#wire)" strokeWidth=".85" opacity=".72"
+      d={`M0 ${190-i*1.6} C155 ${190+i*4}, 164 ${-200+i*11}, 323 ${150+i*1.3} S495 ${362-i*9}, 640 ${80+i*2}`}/>)}
+  </svg>;
+}
+
+function Review({result,file}:{result:Result;file:File}) {
+  const player = useRef<HTMLAudioElement>(null);
+  const [time,setTime]=useState(0);
+  const [sa,setSa]=useState("");
+  const [unsupported,setUnsupported]=useState(false);
+  useEffect(()=>{
+    const url=URL.createObjectURL(file);
+    player.current!.src=url;
+    return ()=>URL.revokeObjectURL(url);
+  },[file]);
+  const seek=(start:number)=>{
+    const el=player.current!;
+    el.currentTime=start;
+    el.play().catch(()=>setUnsupported(true));
+  };
+  return <section className="review">
+    <p className="label">Transcription · {result.duration.toFixed(2)} s</p>
+    <h1 className="break-all">{file.name}</h1>
+    <audio ref={player} controls className="w-full my-6" onError={()=>setUnsupported(true)}
+      onTimeUpdate={e=>setTime(e.currentTarget.currentTime)}/>
+    {unsupported && <p role="status">This browser couldn’t play the source. Try a WAV file for playback.</p>}
+    <div className="flex gap-4 justify-between flex-wrap items-center">
+      <h2>{result.notes.length} detected notes</h2>
+      <label>Sa <select value={sa} onChange={e=>setSa(e.target.value)}>
+        <option value="">Choose tonic</option>
+        {names.map((n,i)=><option key={i} value={i}>{n}</option>)}
+      </select></label>
+    </div>
+    {sa!=="" && <p>Hindustani shorthand relative to your Sa. Lowercase r, g, d, n are komal and m is tivra. Octaves appear in the Western note column.</p>}
+    <p>{result.model} · Raw activation is uncalibrated. Select a note to play from its onset.</p>
+    {result.notes.length===0 ? <p>Try a clearer clip with a single instrument.</p> :
+    <div className="overflow-auto max-h-[48vh]"><table className="w-full">
+      <thead><tr><th>Note</th>{sa!=="" && <th>Swara</th>}<th>Start (s)</th><th>End (s)</th><th>Activation</th></tr></thead>
+      <tbody>{result.notes.map((n,i)=><tr key={i} data-active={time>=n.start && time<n.end}>
+        <td><button onClick={()=>seek(n.start)} className="flex items-center gap-2"><CirclePlay size={17}/>{pitch(n.midi)}</button></td>
+        {sa!=="" && <td>{swaras[(n.midi-Number(sa))%12]}</td>}
+        <td>{n.start.toFixed(3)}</td><td>{n.end.toFixed(3)}</td><td>{n.activation.toFixed(3)}</td>
+      </tr>)}</tbody>
+    </table></div>}
+  </section>;
+}
+
+export default function Home(){
+  const input=useRef<HTMLInputElement>(null);
+  const [light,setLight]=useState(false);
+  const [drag,setDrag]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [review,setReview]=useState<{file:File;result:Result}>();
+  async function run(selected?:File){
+    if(busy) return;
+    setError(""); setBusy(true);
+    try {
+      const file=selected ?? new File([await (await fetch("/leaps.wav")).blob()],"Leaps.wav",{type:"audio/wav"});
+      if(!/\.(wav|mp3|flac|m4a|mov|mp4)$/i.test(file.name)) throw Error("Choose one of the listed formats.");
+      if(file.size>20*1024**2) throw Error("Choose a file up to 20 MiB.");
+      const res=await fetch("http://127.0.0.1:8000/v1/transcriptions",{
+        method:"POST",body:file,headers:{"Content-Type":"application/octet-stream","X-File-Extension":file.name.split(".").pop()!.toLowerCase()}
+      });
+      if(!res.ok) throw Error(res.status>=500?"Analysis failed on the local server.":(await res.json()).detail);
+      setReview({file,result:await res.json()});
+    } catch(e){
+      setError(e instanceof TypeError?"Can’t reach the local transcription server on port 8000.":e instanceof Error?e.message:"Analysis failed.");
+    } finally {setBusy(false)}
+  }
+  return <div className={light?"shell light":"shell"}>
+    <header className="flex items-center justify-between">
+      <div className="brand flex items-center gap-3"><AudioLines size={32}/>Harmora</div>
+      <button className="theme" onClick={()=>setLight(!light)} aria-label={light?"Use dark theme":"Use light theme"}>{light?<Moon size={19}/>:<Sun size={19}/>}</button>
+    </header>
+    <main>
+      {review?<><button className="back flex items-center gap-2" onClick={()=>setReview(undefined)}><ArrowLeft size={17}/>New transcription</button><Review {...review}/></>:
+      <>
+        <section className="hero relative">
+          <Strings/>
+          <h1 className="relative">Music,<br/><em>understood.</em></h1>
+          <p className="relative">Turn a recording into notes you can explore and replay.</p>
+        </section>
+        <section className="drop flex flex-col items-center text-center" data-drag={drag}
+          onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
+          onDrop={e=>{e.preventDefault();setDrag(false);const f=e.dataTransfer.files[0];if(f)void run(f)}}>
+          {busy?<LoaderCircle className="motion-safe:animate-spin" size={34}/>:<FileAudio size={34} strokeWidth={1.4}/>}
+          <h2 role="status">{busy?"Listening for notes…":"Drop your recording here"}</h2>
+          <p>WAV, MP3, FLAC, M4A, MP4 or MOV · 60 seconds · 20 MiB max</p>
+          <input ref={input} hidden type="file" accept=".mp3,.wav,.flac,.m4a,.mp4,.mov" onChange={e=>{
+            const f=e.target.files?.[0];if(f)void run(f);e.target.value="";
+          }}/>
+          <button className="primary flex gap-2 items-center" disabled={busy} onClick={()=>input.current?.click()}><Upload size={17}/>Choose file</button>
+          {error && <p role="alert">{error}</p>}
+        </section>
+        <div className="below flex items-center justify-between flex-wrap gap-4">
+          <span className="flex items-center gap-2"><LockKeyhole size={15}/>Processed locally. Upload only authorized recordings.</span>
+          <button className="flex items-center gap-2" disabled={busy} onClick={()=>run()}><CirclePlay size={18}/>Try a synthetic melody</button>
+        </div>
+      </>}
+    </main>
+  </div>
+}
