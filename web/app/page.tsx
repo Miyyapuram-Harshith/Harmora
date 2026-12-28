@@ -9,9 +9,9 @@ import Practice, {type Guide} from "./practice";
 
 type Note = {midi:number; start:number; end:number; activation:number; bends:number[]};
 type Result = {practice:Guide;model:string; duration:number; notes:Note[]};
-const names = "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ");
+import {names,pitch} from "./notation";
 const swaras = "Sa r R g G M m P d D n N".split(" ");
-const pitch = (m:number) => names[m%12] + (Math.floor(m/12)-1);
+
 
 function Strings() {
   return <svg className="strings" aria-hidden="true" viewBox="0 0 640 320" fill="none">

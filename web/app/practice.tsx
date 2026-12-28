@@ -1,14 +1,11 @@
 import {useEffect, useRef, useState} from "react";
 import {Guitar, Piano, Play} from "lucide-react";
 
-type Frets = (number|null)[] | null;
-type Attack = {start:number; pitches:number[]; frets:Frets};
+import SimpleNotes from "./simple-notes";
+import {names,pitch,strings,tuning,type Attack,type Frets} from "./notation";
+
 type Chord = {start:number; end:number; label:string; pitches:number[]; shape:Frets};
 export type Guide = {progression:Chord[]; attacks:Attack[]; key_candidates:string[]};
-const tuning = [40,45,50,55,59,64];
-const strings = ["E","A","D","G","B","e"];
-const names = "C C♯ D D♯ E F F♯ G G♯ A A♯ B".split(" ");
-const pitch = (p:number)=>names[p%12]+(Math.floor(p/12)-1);
 const patterns = {
   "Steady quarters":["↓","","↓","","↓","","↓",""],
   "Alternating eighths":["↓","↑","↓","↑","↓","↑","↓","↑"],
@@ -110,6 +107,9 @@ export default function Practice({data,time,seek,reading}:{reading:boolean;data:
           {strings.map((_,i)=><b key={i}>{a.frets?(a.frets[5-i]??"─"):"?"}</b>)}
         </button>)}
       </div>
+    </>}
+    <SimpleNotes attacks={attacks} current={attack} seek={seek} reading={reading}/>
+    {guitar && <>
       <h3 className="mt-6">Strumming practice</h3>
       <p>Suggested 4/4 exercise. The original meter, tempo and pick directions are unknown.</p>
       {chord && <div className="flex gap-4 flex-wrap items-center">

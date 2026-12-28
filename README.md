@@ -56,3 +56,6 @@ Search returns up to ten items at a time and depends on the provider's availabil
 
 ## Larger uploads and charts
 The local uploader accepts up to 200 MiB and ten minutes of decoded audio per request. Long, dense performances can take longer to process. On the home page the Apple Music India most-played list shows the top five, expandable to ten. The visible page checks for changes every five minutes. The displayed time is the feed timestamp in IST. These are popularity rankings, not instantaneous play counts. No catalog credentials are needed. Select a song to open it on Apple Music.
+
+### Simple guitar tabs and piano keys
+Both instrument views include a time-ordered list. Each row pairs suggested string-fret positions with piano pitches in the same order. For example, e-5 is A4 and D-4 is F♯3. E is low E, e is high E, 0 is open and ? indicates an unresolved position. The + sign groups notes starting within 60 ms. This view omits bends, sustains and original string attribution. Use the detailed transcription for individual start and end times.
