@@ -103,3 +103,6 @@ th{position:sticky;top:0;background:var(--panel);font-weight:500}
 .pair-list button[aria-current=step]{background:var(--button);color:#201d18}
 .pair-list button:focus-visible{outline-offset:-3px;outline:3px solid #5287ec}
 .pair-list button:hover{opacity:1;text-decoration:underline}
+.references{margin:22px 0;border-top:1px solid var(--line);padding-top:18px}
+.references .audition[aria-pressed=true]{background:var(--button);color:#201d18}
+.tabular button{flex-shrink:0}

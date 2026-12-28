@@ -1,6 +1,7 @@
 import asyncio
 from pathlib import Path
 import subprocess
+from struct import error as StructError
 from tempfile import TemporaryDirectory
 
 from fastapi import FastAPI, HTTPException, Request
@@ -11,7 +12,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .engine import BasicPitch, Transcription
-from .practice import practice
+from .practice import Practice, practice
+from .reference import read_reference
+
 
 app = FastAPI(title="Harmora")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
@@ -78,3 +81,18 @@ async def transcribe(request: Request) -> Transcription:
             if not source.stat().st_size:
                 raise HTTPException(422, "Empty recording.")
             return await run_in_threadpool(analyze, source)
+
+
+@app.post("/v1/references")
+async def reference(request: Request) -> Practice:
+    if request.headers.get("content-type") != "audio/midi":
+        raise HTTPException(415, "Choose a MIDI reference.")
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > 131072:
+            raise HTTPException(413, "Choose a MIDI file up to 128 KiB.")
+        data.extend(chunk)
+    try:
+        return await run_in_threadpool(read_reference, bytes(data))
+    except (StructError, ValueError, TypeError, OverflowError, IndexError, KeyError, OSError, EOFError):
+        raise HTTPException(422, "Use a complete type 0 or 1 pitched MIDI file up to 10 minutes and 5,000 notes.") from None

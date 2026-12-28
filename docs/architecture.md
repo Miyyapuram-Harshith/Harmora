@@ -26,3 +26,8 @@ Local Next route POST /api/catalog accepts JSON with service (Spotify or YouTube
 Use locally on port 3000. Before public hosting, add abuse controls and quota management, review branding, consent, privacy and platform approvals under the [Spotify policy](https://developer.spotify.com/policy), [widget terms](https://developer.spotify.com/business/documentation/embeds/terms) and [YouTube policies](https://developers.google.com/youtube/terms/developer-policies).
 
 GET /api/trending requests only the [Apple Music India most-played feed](https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json). A shared five-minute in-memory cache coalesces concurrent requests. On failure a prior result is explicitly marked stale and expires after 24 hours. Only title, artist, Apple Music link and chart timestamps are returned. No uploaded content is sent.
+
+## Reference comparison and simplified tab
+POST /v1/references accepts raw audio/midi (128 KiB, 64 tracks, 5000 completed pitched notes, 600 seconds). Mido 1.3.3 parses type 0/1 PPQ files and tempo events. Channel 10 percussion, sustain pedals, pitch bends and text markers are ignored in this comparison. It returns a separate Practice response. Original audio events and bends remain unchanged. The browser compares chord labels at the selected time without automatic alignment or voting.
+
+Where frets is null, the browser renders individual picks for the original pitches, using the lowest available fret per pitch. For notes outside E2–C6 it selects the nearest playable octave of the same pitch class and labels the signed shift. These columns share a source timestamp, not a measured picking rhythm.

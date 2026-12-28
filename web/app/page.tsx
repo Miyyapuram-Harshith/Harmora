@@ -5,7 +5,8 @@ import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, Loade
 
 import Trending from "./trending";
 import Catalog from "./catalog";
-import Practice, {type Guide} from "./practice";
+import {type Guide} from "./practice";
+import References from "./references";
 
 type Note = {midi:number; start:number; end:number; activation:number; bends:number[]};
 type Result = {practice:Guide;model:string; duration:number; notes:Note[]};
@@ -53,7 +54,7 @@ function Review({result,file,reading}:{result:Result;file:File;reading:boolean})
     </label>
     {unsupported && <p role="status">This browser couldn’t play the source. Try a WAV file for playback.</p>}
     </>}
-    {result.practice?.attacks.length>0 && <Practice key={String(reading)} reading={reading} data={result.practice} time={time} seek={seek}/>}
+    <References duration={result.duration} reading={reading} data={result.practice} time={time} seek={seek}/>
     <div className="flex gap-4 justify-between flex-wrap items-center">
       <h2>{result.notes.length} detected notes</h2>
       <label>Sa <select value={sa} onChange={e=>setSa(e.target.value)}>

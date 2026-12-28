@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {Guitar, Piano, Play} from "lucide-react";
 
 import SimpleNotes from "./simple-notes";
-import {names,pitch,strings,tuning,type Attack,type Frets} from "./notation";
+import {columns,names,pitch,strings,tuning,type Attack,type Frets} from "./notation";
 
 type Chord = {start:number; end:number; label:string; pitches:number[]; shape:Frets};
 export type Guide = {progression:Chord[]; attacks:Attack[]; key_candidates:string[]};
@@ -98,14 +98,16 @@ export default function Practice({data,time,seek,reading}:{reading:boolean;data:
       <Keyboard pitches={pitches} play={reading?undefined:sound}/>
     </div>:<>
       <h3>Suggested tab · standard tuning</h3>
-      <p>Select a time to inspect it. Each column groups attacks within 60 ms. Open strings show 0. A ? means the group needs review. Sustains and bends are omitted.</p>
+      <p>Select a time to inspect it. Open strings show 0. Pick columns split a difficult group into separate notes at the same source time. ↑ and ↓ mark octave shifts. Sustains and bends are omitted.</p>
       <div className="flex overflow-x-auto tabular">
         <div className="sticky left-0"><span>sec</span>{[...strings].reverse().map(s=><b key={s}>{s}</b>)}</div>
-        {attacks.map(a=><button key={a.start} aria-pressed={attack===a} onClick={()=>seek(a.start)}
-          aria-label={a.start.toFixed(2)+" seconds, "+(a.frets?a.frets.map((f,i)=>f===null?"":strings[i]+" fret "+f).join(" "):"unresolved")}>
-          <span>{a.start.toFixed(2)}</span>
-          {strings.map((_,i)=><b key={i}>{a.frets?(a.frets[5-i]??"─"):"?"}</b>)}
-        </button>)}
+        {attacks.map(a=>columns(a).map(({frets,mark},index)=>
+          <button key={a.start+"-"+index} aria-pressed={attack===a} onClick={()=>seek(a.start)}
+            aria-label={a.start.toFixed(2)+" seconds, "+mark+" "+frets.map((f,i)=>f===null?"":strings[i]+" fret "+f).join(" ")}>
+            <span>{a.start.toFixed(2)}</span>
+            {strings.map((_,i)=><b key={i}>{frets[5-i]??"─"}</b>)}
+            <small className="block h-6 whitespace-nowrap px-1">{mark}</small>
+          </button>))}
       </div>
     </>}
     <SimpleNotes attacks={attacks} current={attack} seek={seek} reading={reading}/>
