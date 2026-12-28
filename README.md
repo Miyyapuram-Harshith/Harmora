@@ -40,3 +40,16 @@ This checkout also has an ignored local uv executable at .tools/bin/uv. With dep
 Choose **Try a chord study** or upload a clip. Click a chord to seek, slow the source to 0.5× and pause to inspect the keys. In Guitar, select a time in the six-line tab to replay the attack. Choose a practice pattern and tempo and use **Hear one bar** when a chord shape is available. The previews are synthesized exercises. For a single melody the tab and piano work without accompanying chords.
 
 Run `.venv/bin/python -m backend.chord_check` for the independent harmony smoke test. The [benchmark report](docs/benchmark.md) records its missed chord. Rebuild both services together when updating from the earlier API.
+
+## Spotify and YouTube
+Use **Find a song**. Paste an https://open.spotify.com track, playlist or album link and select **Load player**. The official widget handles logins, previews and availability. Close it to return to local audio. For YouTube, paste a video URL and follow the external link. You can also enter a title and choose **Search on Spotify** or **Search on YouTube** without keys.
+
+For notes, upload your own authorized recording of the same version. The player and the local transcription are independent. Harmora does not know whether they match. The Spotify view allows manual reading of timestamps, chords and tab with all Harmora audio controls disabled. YouTube playback remains in its own tab. No stream audio enters inference. Notes only cover the uploaded clip, currently up to 60 seconds.
+
+### Optional in-app search
+Configure only the providers you use in the ignored file web/.env.local. Restart Next after changes. Keep credentials server-side and never paste them in chat or commit them.
+
+- Spotify uses [client credentials](https://developer.spotify.com/documentation/web-api/tutorials/client-credentials-flow). Set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET from your developer app and SPOTIFY_MARKET to a two-letter uppercase market such as IN. This is catalog search, without personal library access.
+- YouTube uses [Data API v3 search](https://developers.google.com/youtube/v3/docs/search/list). Enable it and set YOUTUBE_API_KEY with API restrictions. Search filters for music videos using strict SafeSearch.
+
+Search returns up to ten items at a time and depends on the provider's availability, market, permissions and quotas. No complete catalog is downloaded. Run the catalog tests from web with Node 22.18+ using `node --experimental-strip-types --test catalog.test.mjs`. These tests use simulated provider responses. See [data flow](docs/architecture.md) for privacy details.

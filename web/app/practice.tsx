@@ -15,7 +15,7 @@ const patterns = {
   "Syncopated":["↓","","↓","↑","","↑","↓","↑"],
 };
 
-function Keyboard({pitches,play}:{pitches:number[];play:(n:number[])=>void}){
+function Keyboard({pitches,play}:{pitches:number[];play?: (n:number[])=>void}){
   const first = Math.max(21,12*Math.floor(Math.min(...pitches)/12));
   const last = Math.min(108,Math.max(first+23,12*Math.floor(Math.max(...pitches)/12)+11));
   const keys=Array.from({length:last-first+1},(_,j)=>first+j);
@@ -29,7 +29,7 @@ function Keyboard({pitches,play}:{pitches:number[];play:(n:number[])=>void}){
       if(!sharp) white++;
 
       return <button key={n} aria-label={"Play "+pitch(n)} aria-pressed={active}
-        onClick={()=>play([n])} className={sharp?"sharp":""}
+        disabled={!play} onClick={()=>play?.([n])} className={sharp?"sharp":""}
         style={{left:100*(left-(sharp ? .32 : 0))/total+"%",width:100*(sharp ? .64 : 1)/total+"%"}}>
         {active || n%12===0?pitch(n):""}
       </button>;
@@ -37,7 +37,7 @@ function Keyboard({pitches,play}:{pitches:number[];play:(n:number[])=>void}){
   </div></div>;
 }
 
-export default function Practice({data,time,seek}:{data:Guide;time:number;seek:(t:number)=>void}){
+export default function Practice({data,time,seek,reading}:{reading:boolean;data:Guide;time:number;seek:(t:number)=>void}){
   const [guitar,setGuitar]=useState(false);
   const [pattern,setPattern]=useState<keyof typeof patterns>("Steady quarters");
   const [tempo,setTempo]=useState(80);
@@ -82,7 +82,7 @@ export default function Practice({data,time,seek}:{data:Guide;time:number;seek:(
       <h2>Chord progression</h2>
       <span className="text-sm">Possible keys · {key_candidates.join(" / ") || "Undetermined"}</span>
     </div>
-    <p>{progression.length?"Estimated from overlapping notes. Gaps have no supported label. Select a chord to hear the source.":"No stable chord match. Try a recording with sustained harmony."}</p>
+    <p>{progression.length?"Estimated from overlapping notes. Gaps have no supported label. Select a chord to inspect it.":"No stable chord match. Try a recording with sustained harmony."}</p>
     <div className="progression flex gap-2 overflow-x-auto">
       {changes.map(c=><button key={c.start} aria-pressed={!!active && time>=c.start && time<c.end} onClick={()=>seek(c.start)}>
         <b>{c.label}</b><small>{c.start.toFixed(2)} s</small>
@@ -95,13 +95,13 @@ export default function Practice({data,time,seek}:{data:Guide;time:number;seek:(
     {!guitar?<div>
       <div className="flex flex-wrap justify-between gap-2 items-center">
         <strong>{active?.label ?? (time<attack.start?"First attack":"Latest attack")} · {pitches.map(pitch).join("  ·  ")}</strong>
-        <button className="audition" onClick={()=>sound(pitches)}><Play size={15}/>Hear keys</button>
+        {!reading && <button className="audition" onClick={()=>sound(pitches)}><Play size={15}/>Hear keys</button>}
       </div>
-      <p>Gold keys show the chord or latest attack. Press any key to preview a synthesized tone.</p>
-      <Keyboard pitches={pitches} play={sound}/>
+      <p>Gold keys show the chord or latest attack. {!reading && "Press any key to preview a synthesized tone."}</p>
+      <Keyboard pitches={pitches} play={reading?undefined:sound}/>
     </div>:<>
       <h3>Suggested tab · standard tuning</h3>
-      <p>Select a time to listen. Each column groups attacks within 60 ms. Open strings show 0. A ? means the group needs review. Sustains and bends are omitted.</p>
+      <p>Select a time to inspect it. Each column groups attacks within 60 ms. Open strings show 0. A ? means the group needs review. Sustains and bends are omitted.</p>
       <div className="flex overflow-x-auto tabular">
         <div className="sticky left-0"><span>sec</span>{[...strings].reverse().map(s=><b key={s}>{s}</b>)}</div>
         {attacks.map(a=><button key={a.start} aria-pressed={attack===a} onClick={()=>seek(a.start)}
@@ -121,7 +121,7 @@ export default function Practice({data,time,seek}:{data:Guide;time:number;seek:(
           {Object.keys(patterns).map(k=><option key={k}>{k}</option>)}
         </select>
         <label className="flex gap-2 items-center">{tempo} BPM<input type="range" min="40" max="160" value={tempo} onChange={e=>setTempo(+e.target.value)}/></label>
-        {played && <button className="audition" onClick={()=>sound(played,true)}><Play size={15}/>Hear one bar</button>}
+        {!reading && played && <button className="audition" onClick={()=>sound(played,true)}><Play size={15}/>Hear one bar</button>}
       </div>
       <div className="beats grid grid-cols-8">{patterns[pattern].map((s,i)=><div key={i}>
         <small>{i%2?"&":1+i/2}</small><b>{s||"·"}</b>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, LoaderCircle, CirclePlay } from "lucide-react";
 
+import Catalog from "./catalog";
 import Practice, {type Guide} from "./practice";
 
 type Note = {midi:number; start:number; end:number; activation:number; bends:number[]};
@@ -19,25 +20,29 @@ function Strings() {
   </svg>;
 }
 
-function Review({result,file}:{result:Result;file:File}) {
+function Review({result,file,reading}:{result:Result;file:File;reading:boolean}) {
   const player = useRef<HTMLAudioElement>(null);
   const [time,setTime]=useState(0);
   const [sa,setSa]=useState("");
   const [unsupported,setUnsupported]=useState(false);
   useEffect(()=>{
+    if(reading)return;
     const url=URL.createObjectURL(file);
-    player.current!.src=url;
-    return ()=>URL.revokeObjectURL(url);
-  },[file]);
+    const audio=player.current!;
+    audio.src=url;
+    return ()=>{audio.pause();URL.revokeObjectURL(url)};
+  },[file,reading]);
   const seek=(start:number)=>{
     const el=player.current!;
     setTime(start);
+    if(reading)return;
     el.currentTime=start;
     el.play().catch(()=>setUnsupported(true));
   };
   return <section className="review">
     <p className="label">Transcription · {result.duration.toFixed(2)} s</p>
     <h1 className="break-all">{file.name}</h1>
+    {reading?<p>Reading mode · Notes come from this file. Select a time to inspect it.</p>:<>
     <audio ref={player} controls className="w-full my-6" onError={()=>setUnsupported(true)}
       onTimeUpdate={e=>setTime(e.currentTarget.currentTime)}/>
     <label className="flex gap-3 items-center text-sm">Playback speed
@@ -46,7 +51,8 @@ function Review({result,file}:{result:Result;file:File}) {
       </select>
     </label>
     {unsupported && <p role="status">This browser couldn’t play the source. Try a WAV file for playback.</p>}
-    {result.practice?.attacks.length>0 && <Practice data={result.practice} time={time} seek={seek}/>}
+    </>}
+    {result.practice?.attacks.length>0 && <Practice key={String(reading)} reading={reading} data={result.practice} time={time} seek={seek}/>}
     <div className="flex gap-4 justify-between flex-wrap items-center">
       <h2>{result.notes.length} detected notes</h2>
       <label>Sa <select value={sa} onChange={e=>setSa(e.target.value)}>
@@ -55,12 +61,12 @@ function Review({result,file}:{result:Result;file:File}) {
       </select></label>
     </div>
     {sa!=="" && <p>Hindustani shorthand relative to your Sa. Lowercase r, g, d, n are komal and m is tivra. Octaves appear in the Western note column.</p>}
-    <p>{result.model} · Raw activation is uncalibrated. Select a note to play from its onset.</p>
+    <p>{result.model} · Raw activation is uncalibrated. {reading?"Select a note to inspect it.":"Select a note to play from its onset."}</p>
     {result.notes.length===0 ? <p>Try a clearer clip with a single instrument.</p> :
     <div className="overflow-auto max-h-[48vh]"><table className="w-full">
       <thead><tr><th>Note</th>{sa!=="" && <th>Swara</th>}<th>Start (s)</th><th>End (s)</th><th>Activation</th></tr></thead>
       <tbody>{result.notes.map((n,i)=><tr key={i} data-active={time>=n.start && time<n.end}>
-        <td><button onClick={()=>seek(n.start)} className="flex items-center gap-2"><CirclePlay size={17}/>{pitch(n.midi)}</button></td>
+        <td><button onClick={()=>seek(n.start)} className="flex items-center gap-2">{!reading && <CirclePlay size={17}/>}{pitch(n.midi)}</button></td>
         {sa!=="" && <td>{swaras[(n.midi-Number(sa))%12]}</td>}
         <td>{n.start.toFixed(3)}</td><td>{n.end.toFixed(3)}</td><td>{n.activation.toFixed(3)}</td>
       </tr>)}</tbody>
@@ -70,6 +76,7 @@ function Review({result,file}:{result:Result;file:File}) {
 
 export default function Home(){
   const input=useRef<HTMLInputElement>(null);
+  const [listening,setListening]=useState("");
   const [light,setLight]=useState(false);
   const [drag,setDrag]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -97,13 +104,14 @@ export default function Home(){
       <button className="theme" onClick={()=>setLight(!light)} aria-label={light?"Use dark theme":"Use light theme"}>{light?<Moon size={19}/>:<Sun size={19}/>}</button>
     </header>
     <main>
-      {review?<><button className="back flex items-center gap-2" onClick={()=>setReview(undefined)}><ArrowLeft size={17}/>New transcription</button><Review {...review}/></>:
-      <>
-        <section className="hero relative">
+      {!review && !listening && (<section className="hero relative">
           <Strings/>
           <h1 className="relative">Music,<br/><em>understood.</em></h1>
           <p className="relative">Explore notes, chords, piano keys and guitar tabs.</p>
-        </section>
+        </section>)}
+      <Catalog listening={listening} onListen={setListening}/>
+      {review?<><button className="back flex items-center gap-2" onClick={()=>setReview(undefined)}><ArrowLeft size={17}/>New transcription</button><Review reading={!!listening} {...review}/></>:
+      <>
         <section className="drop flex flex-col items-center text-center" data-drag={drag}
           onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
           onDrop={e=>{e.preventDefault();setDrag(false);const f=e.dataTransfer.files[0];if(f)void run(f)}}>

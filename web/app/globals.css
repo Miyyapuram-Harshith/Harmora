@@ -65,3 +65,20 @@ th{position:sticky;top:0;background:var(--panel);font-weight:500}
 .beats div:nth-child(even){background:var(--bg)}
 .beats b,.audition{color:var(--gold)}
 .practice input{accent-color:var(--gold)}
+.catalog{border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2vw,26px);margin:20px 0;background:var(--panel);font-size:14px}
+.catalog form,.catalog iframe{margin:16px 0}
+.catalog iframe{border:0;border-radius:12px}
+.catalog input{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 16px;min-width:0;flex:1 1 230px;color:var(--ink)}
+.catalog input::placeholder{color:var(--soft)}
+.catalog .go,.providers button{border-radius:12px;padding:10px 18px}
+.providers button[aria-pressed=true]{background:var(--bg);color:var(--gold);box-shadow:inset 0 0 0 1px var(--line)}
+.catalog a,.catalog .go{display:inline-flex;align-items:center;gap:7px}
+.catalog a,.catalog [role=status],.song button{color:var(--gold)}
+.catalog a:hover{text-decoration:underline}
+.catalog .go{color:#201d18;background:var(--button);font-weight:600}
+.catalog p,.catalog [role=status]:not(:empty){margin:8px 0}
+.song{border-top:1px solid var(--line);padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.song span{overflow-wrap:anywhere}
+.song button{flex-shrink:0}
+.song small{display:block;color:var(--soft)}
+.keys button:disabled{opacity:1;cursor:default}
