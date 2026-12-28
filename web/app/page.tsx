@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, LoaderCircle, CirclePlay } from "lucide-react";
 
+import {LoopControls,PersonalSheet,SongHeader,type Song} from "./studio";
+import Tuner from "./tuner";
 import Trending from "./trending";
 import Catalog from "./catalog";
 import {type Guide} from "./practice";
@@ -52,6 +54,8 @@ function Review({result,file,reading}:{result:Result;file:File;reading:boolean})
         {[.5,.75,1,1.25].map(r=><option key={r} value={r}>{r}×</option>)}
       </select>
     </label>
+    <Tuner/>
+    <LoopControls audio={player} duration={result.duration}/>
     {unsupported && <p role="status">This browser couldn’t play the source. Try a WAV file for playback.</p>}
     </>}
     <References duration={result.duration} reading={reading} data={result.practice} time={time} seek={seek}/>
@@ -78,6 +82,16 @@ function Review({result,file,reading}:{result:Result;file:File;reading:boolean})
 
 export default function Home(){
   const input=useRef<HTMLInputElement>(null);
+  const [song,setSong]=useState<Song>();
+  const [mode,setMode]=useState<"Recording"|"MIDI"|"Write chords">("Recording");
+  const [cursor,setCursor]=useState(0);
+  function selectSong(value?:Song){
+    if(busy)return;
+    setError("");setReview(undefined);setSong(value);setMode("Recording");
+    try{if(value && localStorage.getItem("harmora:sheet:"+value.url))setMode("Write chords")}catch{}
+    setCursor(0);setListening("");
+    window.scrollTo(0,0);
+  }
   const [listening,setListening]=useState("");
   const [light,setLight]=useState(false);
   const [drag,setDrag]=useState(false);
@@ -95,7 +109,7 @@ export default function Home(){
         method:"POST",body:file,headers:{"Content-Type":"application/octet-stream","X-File-Extension":file.name.split(".").pop()!.toLowerCase()}
       });
       if(!res.ok) throw Error(res.status>=500?"Analysis failed on the local server.":(await res.json()).detail);
-      setReview({file,result:await res.json()});
+      setReview({file,result:await res.json()});window.scrollTo(0,0);
     } catch(e){
       setError(e instanceof TypeError?"Can’t reach the local transcription server on port 8000.":e instanceof Error?e.message:"Analysis failed.");
     } finally {setBusy(false)}
@@ -106,16 +120,33 @@ export default function Home(){
       <button className="theme" onClick={()=>setLight(!light)} aria-label={light?"Use dark theme":"Use light theme"}>{light?<Moon size={19}/>:<Sun size={19}/>}</button>
     </header>
     <main>
-      {!review && !listening && (<section className="hero relative">
+      {song && <>
+        <button className="back flex items-center gap-2" disabled={busy} onClick={()=>selectSong()}><ArrowLeft size={16}/>All songs</button>
+        <SongHeader song={song} play={()=>setListening(song.spotify??"")}/>
+        {listening && <Catalog listening={listening} onListen={setListening}/>}
+        {!review && <>
+          {!listening && <Tuner/>}
+          <div className="methods"><h2>Practice this song</h2>
+          <p>Choose a matching source. A catalog listing provides song details only. Harmora cannot verify that your file matches this performance.</p>
+          <div className="tools">{(["Recording","MIDI","Write chords"] as const).map(m=>
+            <button key={m} disabled={busy} aria-pressed={mode===m} onClick={()=>{setError("");setMode(m)}}>{m}</button>)}</div></div>
+          <div hidden={mode!=="Write chords"}><PersonalSheet song={song} visible={mode==="Write chords"} /></div>
+          <div hidden={mode!=="MIDI"}><References standalone reading={!!listening} duration={601} time={cursor} seek={setCursor} data={{attacks:[],progression:[],key_candidates:[]}}/></div>
+        </>}
+      </>}
+      {!song && !review && !listening && (<section className="hero relative">
           <Strings/>
           <h1 className="relative">Music,<br/><em>understood.</em></h1>
           <p className="relative">Explore notes, chords, piano keys and guitar tabs.</p>
         </section>)}
-      {review && <Catalog listening={listening} onListen={setListening}/>}
+      {!song && review && <Catalog listening={listening} onListen={setListening} select={value=>{
+        setSong(value);setListening("");window.scrollTo(0,0);
+      }}/>}
+      {song && review && <p>Using your local file for this song. Check that the versions match.</p>}
       {review?<><button className="back flex items-center gap-2" onClick={()=>setReview(undefined)}><ArrowLeft size={17}/>New transcription</button><Review reading={!!listening} {...review}/></>:
-      <div className={listening?"":"discover"}>
+      <div hidden={!!song && mode!=="Recording"} className={listening||song?"":"discover"}>
         <div className="min-w-0">
-        <Catalog listening={listening} onListen={setListening}/>
+        {!song && <Catalog listening={listening} onListen={setListening} select={selectSong}/>}
         <section className="drop flex flex-col items-center text-center" data-drag={drag}
           onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
           onDrop={e=>{e.preventDefault();setDrag(false);const f=e.dataTransfer.files[0];if(f)void run(f)}}>
@@ -130,11 +161,11 @@ export default function Home(){
         </section>
         <div className="below flex items-center justify-between flex-wrap gap-4">
           <span className="flex items-center gap-2"><LockKeyhole size={15}/>Processed locally. Upload only authorized recordings.</span>
-          <button className="flex items-center gap-2" disabled={busy} onClick={()=>run()}><CirclePlay size={18}/>Try a synthetic melody</button>
-          <button className="flex items-center gap-2" disabled={busy} onClick={()=>run(undefined,true)}><CirclePlay size={18}/>Try a chord study</button>
+          {!song && <><button className="flex items-center gap-2" disabled={busy} onClick={()=>run()}><CirclePlay size={18}/>Try a synthetic melody</button>
+          <button className="flex items-center gap-2" disabled={busy} onClick={()=>run(undefined,true)}><CirclePlay size={18}/>Try a chord study</button></>}
         </div>
         </div>
-        {!listening && <Trending/>}
+        {!song && !listening && <Trending select={selectSong}/>}
       </div>}
     </main>
   </div>

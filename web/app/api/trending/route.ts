@@ -1,6 +1,6 @@
 const feedUrl="https://rss.marketingtools.apple.com/api/v2/in/music/most-played/10/songs.json";
 const ttl=300_000;
-type Entry={name:string;artistName:string;url:string};
+type Entry={name:string;artistName:string;url:string;releaseDate?:string;genres?:{name:string}[]};
 type Chart={songs:Entry[]; updated:string; checked:number};
 let cache:Chart|undefined;
 let inflight:Promise<Chart>|undefined;
@@ -10,10 +10,10 @@ async function load():Promise<Chart>{
   if(!res.ok)throw Error();
   const {feed}=await res.json();
   if(feed?.country!=="in" || !Array.isArray(feed.results) || !feed.results.length)throw Error();
-  const songs=feed.results.slice(0,10).map(({name,artistName,url}:Entry)=>{
+  const songs=feed.results.slice(0,10).map(({name,artistName,url,releaseDate,genres}:Entry)=>{
     if(typeof name!=="string" || typeof artistName!=="string" ||
        typeof url!=="string" || !url.startsWith("https://music.apple.com/in/"))throw Error();
-    return {name,artistName,url};
+    return {name,artistName,url,releaseDate,genres:genres?.map(g=>({name:g.name}))};
   });
   return {songs,updated:new Date(feed.updated).toISOString(),checked:Date.now()};
 }

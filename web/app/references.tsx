@@ -1,9 +1,10 @@
+import {Studio} from "./studio";
 import {useRef,useState} from "react";
 import Practice,{type Guide} from "./practice";
 
 type Source={name:string;guide:Guide};
 
-export default function References({data,time,seek,reading,duration}:{
+export default function References({data,time,seek,reading,duration,standalone=false}:{standalone?:boolean;
   data:Guide;time:number;seek:(time:number)=>void;reading:boolean;duration:number;
 }){
   const [files,setFiles]=useState<Source[]>([]);
@@ -40,9 +41,10 @@ export default function References({data,time,seek,reading,duration}:{
     else setError("This reference time is beyond the recording. Check that the versions match.");
   }
   return <>
+    <Studio key={index+":"+source.name} source={index?"Reference · "+source.name:"Harmora · estimated"} cues={source.guide.progression} time={time} seek={selectTime}/>
     <section className="references" aria-label="Chord references">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <strong>Compare chord references</strong>
+        <strong>{standalone?"Start with MIDI":"Compare chord references"}</strong>
         <input hidden type="file" accept=".mid,.midi" ref={picker} onChange={e=>{
           const file=e.target.files?.[0];e.target.value="";if(file)void add(file);
         }}/>
@@ -54,18 +56,18 @@ export default function References({data,time,seek,reading,duration}:{
       {error && <p role="alert">{error}</p>}
       {!!files.length && <>
         <div className="flex flex-wrap items-center gap-2">
-          {sources.map((s,i)=><button className="audition break-all" aria-pressed={index===i}
+          {sources.map((s,i)=>standalone&&!i?null:<button className="audition break-all" aria-pressed={index===i}
             key={i} onClick={()=>{setIndex(i);setError("")}}>{i?i+" · ":""}{s.name}</button>)}
           {index>0 && <button disabled={busy} onClick={()=>{
-            setFiles(files.filter((_,i)=>i!==index-1));setIndex(0);setError("");
+            setFiles(files.filter((_,i)=>i!==index-1));setIndex(standalone&&files.length>1?1:0);setError("");
           }}>Remove selected</button>}
         </div>
         <p>At {time.toFixed(2)} s · Chords inferred separately from each source</p>
-        {sources.map((s,i)=><div className="flex justify-between gap-3" key={i}>
+        {sources.map((s,i)=>standalone&&!i?null:<div className="flex justify-between gap-3" key={i}>
           <span className="truncate">{s.name}</span>
           <strong className="shrink-0">{s.guide.progression.find(c=>c.start<=time && time<c.end)?.label ?? "No chord match"}</strong>
         </div>)}
-        <p className="break-all">Practice source · {source.name}. The recording and detected note table stay unchanged.</p>
+        <p className="break-all">Practice source · {source.name}. {standalone?"Select a time to inspect the score.":"The recording and detected note table stay unchanged."}</p>
       </>}
     </section>
     {source.guide.attacks.length>0 && <Practice key={index+String(reading)} reading={reading}

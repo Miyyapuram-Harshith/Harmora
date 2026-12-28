@@ -1,8 +1,9 @@
+import type {Song} from "./studio";
 import {useEffect,useRef,useState} from "react";
 import {ExternalLink,Search,X} from "lucide-react";
 import {external,spotifyPath,youtubeLink,type Page,type Service} from "./links";
 
-export default function Catalog({listening,onListen}:{listening:string;onListen:(path:string)=>void}){
+export default function Catalog({listening,onListen,select}:{select?:(song:Song)=>void;listening:string;onListen:(path:string)=>void}){
   const [service,setService]=useState<Service>("Spotify");
   const [input,setInput]=useState("");
   const [page,setPage]=useState<Page>();
@@ -20,7 +21,11 @@ export default function Catalog({listening,onListen}:{listening:string;onListen:
   }
   async function search(cursor=""){
     if(!q||loading)return;
-    if(path){onListen(path);return}
+    if(path){
+      if(select && path.startsWith("track/"))select({title:"Spotify track",artist:"",provider:"Spotify",url:"https://open.spotify.com/"+path,spotify:path});
+      onListen(path);return
+    }
+    if(video){select?.({title:"YouTube video",artist:"",provider:"YouTube",url:video});return}
     if(link){setPage({items:[],error:"Paste a supported share link for the selected service."});return}
     const controller=new AbortController();
     pending.current=controller;
@@ -52,16 +57,19 @@ export default function Catalog({listening,onListen}:{listening:string;onListen:
     <form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();void search()}}>
       <input aria-label={"Search "+service} value={input} maxLength={512} onChange={e=>reset(e.target.value)}
         placeholder={spotify?"Song, artist or Spotify link":"Song, artist or YouTube video link"}/>
-      {video?<a className="go" href={video} target="_blank" rel="noreferrer">Watch on YouTube ↗</a>:
-        <button className="go" disabled={!q||loading}><Search size={16}/>{loading?"Searching…":path?"Load player":"Search"}</button>}
+      {video&&!select?<a className="go" href={video} target="_blank" rel="noreferrer">Watch on YouTube ↗</a>:
+        <button className="go" disabled={!q||loading}><Search size={16}/>{loading?"Searching…":path?"Load player":video?"View song":"Search"}</button>}
     </form>
     {q && !link && <a href={external(service,q)} target="_blank" rel="noreferrer">Search on {service} <ExternalLink size={14}/></a>}
     <div role="status">{page?.error || (page && !page.items.length?"No matches found.":"")}</div>
     {page?.items.map(item=><div className="song" key={item.id}>
-      <a href={spotify?"https://open.spotify.com/track/"+item.id:"https://www.youtube.com/watch?v="+item.id} target="_blank" rel="noreferrer">
+      {select?<button className="open-song" onClick={()=>select({
+        title:item.title,artist:item.artist,provider:service,spotify:spotify?"track/"+item.id:undefined,
+        url:spotify?"https://open.spotify.com/track/"+item.id:"https://www.youtube.com/watch?v="+item.id
+      })}><span>{item.title}<small>{item.artist} · View song</small></span></button>:<a href={spotify?"https://open.spotify.com/track/"+item.id:"https://www.youtube.com/watch?v="+item.id} target="_blank" rel="noreferrer">
         <span>{item.title}<small>{item.artist} · {service} ↗</small></span>
-      </a>
-      {spotify && <button onClick={()=>onListen("track/"+item.id)}>Load player</button>}
+      </a>}
+      {spotify && <button onClick={()=>{select?.({title:item.title,artist:item.artist,provider:service,url:"https://open.spotify.com/track/"+item.id,spotify:"track/"+item.id});onListen("track/"+item.id)}}>Load player</button>}
     </div>)}
     {page?.next && <button disabled={loading} onClick={()=>void search(page.next)}>Next results →</button>}
     <p>{spotify?"Load a Spotify track, album or playlist to listen here. Spotify may set cookies. ":"YouTube videos open in a separate tab. "}

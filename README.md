@@ -55,10 +55,21 @@ Configure only the providers you use in the ignored file web/.env.local. Restart
 Search returns up to ten items at a time and depends on the provider's availability, market, permissions and quotas. No complete catalog is downloaded. Run the catalog tests from web with Node 22.18+ using `node --experimental-strip-types --test catalog.test.mjs`. These tests use simulated provider responses. See [data flow](docs/architecture.md) for privacy details.
 
 ## Larger uploads and charts
-The local uploader accepts up to 200 MiB and ten minutes of decoded audio per request. Long, dense performances can take longer to process. On the home page the Apple Music India most-played list shows the top five, expandable to ten. The visible page checks for changes every five minutes. The displayed time is the feed timestamp in IST. These are popularity rankings, not instantaneous play counts. No catalog credentials are needed. Select a song to open it on Apple Music.
+The local uploader accepts up to 200 MiB and ten minutes of decoded audio per request. Long, dense performances can take longer to process. On the home page the Apple Music India most-played list shows the top five, expandable to ten. The visible page checks for changes every five minutes. The displayed time is the feed timestamp in IST. These are popularity rankings, not instantaneous play counts. No catalog credentials are needed. Select a song to open its workspace and find the Apple Music link.
 
 ### Simple guitar tabs and piano keys
 Both instrument views include a time-ordered list. Each row pairs suggested string-fret positions with piano pitches in the same order. For example, e-5 is A4 and D-4 is F♯3. E is low E, e is high E, 0 is open. If no simultaneous fingering fits, → separates individual picks and ↑ or ↓ indicates a guitar-only octave shift. The + sign groups notes starting within 60 ms. This view omits bends, sustains and original string attribution. Use the detailed transcription for individual start and end times.
 
 ### Comparing chord references
 After transcription, select **Add MIDI reference**. Choose an authorized [Chordify time-aligned MIDI export](https://support.chordify.net/hc/en-us/articles/360002164538-How-to-use-Premium-features) or a pitched MIDI from another source. Use the same performance and start time. Add up to three and switch between them and Harmora to inspect piano notes, chords and guitar suggestions. Files are processed in memory on the local server. No website login, automated retrieval or score fusion is performed. A reference may contain accompaniment only and is not verified ground truth.
+
+## Song workspace
+Select a chart entry or provider search result. Apple Music chart selections show the available artist, chart position, genre, date and matching album details. Raw links may only identify the provider. Open a matching authorized audio file, load MIDI directly, or write a personal sheet. No provider audio, lyrics or tabs are retrieved for analysis. The upload and listing are associated by the user.
+
+- **Recording** supports speed, A/B looping (set endpoints during playback), section markers, tap tempo and automatic chord following. BPM from tapping is your estimate. Use the chord study demo on the home page for a quick tour.
+- **MIDI** allows inspection of a score without audio. Time-aligned comparison remains available after an upload.
+- **Write chords** accepts symbols separated by spaces or bars. Put a section name in brackets on its own line. For words, start a line with a bracketed chord and insert more bracketed symbols at changes. Follow bars runs a silent four-beat practice grid. The optional local save stores only your source text and practice BPM in this browser for the song URL. Remove saved copy deletes that record. Unsaved work is temporary.
+- **Chord sheet** controls change only the displayed arrangement. Capo affects guitar shapes. Simplification drops extensions and bass inversions. Edit a cue while paused. Edits are temporary and independent of the saved text, reference data, detailed practice view and audio. Use All shapes to see the diagrams, then Print / PDF to open your browser's print dialog.
+- **Tuner** requests microphone access only on demand. It estimates one isolated open string at A4 = 440 Hz in the browser. Stop the microphone after tuning. No samples are saved or uploaded.
+
+Run the web suite with `cd web && node --experimental-strip-types --test *.test.mjs`.

@@ -1,13 +1,14 @@
+import type {Song} from "./studio";
 import {useEffect,useState} from "react";
 import {ArrowUpRight,RefreshCw} from "lucide-react";
 
 type Chart={
-  songs:{name:string;artistName:string;url:string}[];
+  songs:{name:string;artistName:string;url:string;releaseDate?:string;genres?:{name:string}[]}[];
   updated:string;
   stale:boolean;
 };
 
-export default function Trending(){
+export default function Trending({select}:{select:(song:Song)=>void}){
   const [chart,setChart]=useState<Chart>();
   const [busy,setBusy]=useState(true);
   const [retry,setRetry]=useState(0);
@@ -49,12 +50,15 @@ export default function Trending(){
       :busy?"Checking the latest rankings…":"Chart unavailable. Try refreshing shortly."}</p>
     {chart && <>
       <ol>{chart.songs.slice(0,expanded?10:5).map((song,i)=>
-        <li key={song.url}><a href={song.url} target="_blank" rel="noreferrer">
+        <li key={song.url}><button className="chart-track" onClick={()=>select({
+          title:song.name,artist:song.artistName,provider:"Apple Music",url:song.url,
+          facts:["India · #"+(i+1),song.releaseDate?"Released "+song.releaseDate:"",song.genres?.map(g=>g.name).filter(n=>n!=="Music").join(" · ")??""]
+        })}>
           <span>{String(i+1).padStart(2,"0")}</span>
           <div className="min-w-0"><strong className="block truncate">{song.name}</strong>
             <div className="truncate">{song.artistName}</div></div>
           <ArrowUpRight size={16}/>
-        </a></li>)}</ol>
+        </button></li>)}</ol>
       {chart.songs.length>5 && <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
         {expanded?"Show top 5":"Show all "+chart.songs.length}
       </button>}
