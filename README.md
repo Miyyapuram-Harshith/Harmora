@@ -73,3 +73,18 @@ Select a chart entry or provider search result. Apple Music chart selections sho
 - **Tuner** requests microphone access only on demand. It estimates one isolated open string at A4 = 440 Hz in the browser. Stop the microphone after tuning. No samples are saved or uploaded.
 
 Run the web suite with `cd web && node --experimental-strip-types --test *.test.mjs`.
+
+## Practice library
+
+Choose **Browse practice library** and **Show all 8 scores**. These original eight-bar exercises play locally without a recording, API key or model. Select a note to cue playback. Mute the melody to play along with sustained chords, or enable the metronome and one-bar count-in. Set first and last bars and enable **Loop bars** to raise the tempo by up to 10 BPM per pass, capped at 180. Pressing play starts a new pass at the chosen base tempo.
+
+Each note shows its piano pitch, a standard-tuning guitar position and a chromatic Hindustani swara relative to the listed Sa. Strumming patterns are exercises. Chord sheet edits, capo and transposition affect the displayed sheet only. **Original MIDI** exports both written parts at the original tempo.
+
+Use **Import MIDI** for your authorized MIDI files or **Import chord sheet** for UTF-8 text up to 16,000 characters and 64,000 bytes. Supported examples include plain chord rows, bracketed section names and basic ChordPro lines beginning with a bracketed chord. Remove directives before importing. Text sheets assign one four-beat practice bar per chord. No Ultimate Guitar or Chordify catalogs are bundled or scraped.
+
+Run the score checks from the repository root with Node 22.18+ and the locked Python environment.
+
+```sh
+(cd web && node --experimental-strip-types --test *.test.mjs)
+.venv/bin/python tests/check_scores.py
+```

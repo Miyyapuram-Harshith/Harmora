@@ -189,6 +189,21 @@ export function PersonalSheet({song,visible}:{song:Song;visible:boolean}){
   return <section className="personal">
     <h2>My chord sheet</h2>
     <p>Add your own chords and words. One chord per 4/4 bar at your chosen practice tempo. This is a silent practice guide.</p>
+    <div className="tools">
+      <label>Open an authorized text or basic ChordPro file
+        <input type="file" accept=".txt,.cho,.chopro,.pro" onChange={async e=>{
+          const file=e.target.files?.[0];e.target.value="";
+          if(!file)return;
+          try{
+            if(file.size>64000)throw Error("Keep files under 64 KB.");
+            const value=await file.text();
+            if(value.length>16000||value.includes("\0"))throw Error("Choose plain text up to 16,000 characters.");
+            setText(value);render(value,bpm);
+          }catch(err){setStatus(err instanceof Error?err.message:"Could not read file.")}
+        }}/>
+      </label>
+      <p>Use chord rows or [chord]words. Only section headings in square brackets are supported. Remove file directives first.</p>
+    </div>
     <div className="palette flex flex-wrap gap-2 my-3">
       {["C","Dm","Em","F","G","Am","Bdim","G7"].map(label=><button key={label} onClick={()=>{
         setText(v=>v+(v&&!v.endsWith("\n")?" ":"")+label);setCues([]);setRunning(false);setStatus("");

@@ -160,3 +160,33 @@ th{position:sticky;top:0;background:var(--panel);font-weight:500}
 .tuner small{color:var(--soft)}
 @media print{.tuner{display:none!important}}
 .cue[data-edit=true]{outline:2px solid var(--gold);outline-offset:2px}
+
+.library-link,.library>div:last-child button{color:var(--gold);display:inline-block;padding:12px 0;font-weight:500}
+.library,.written,.rehearsal{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.library label,.score-cards span,.written p,.rehearsal p{color:var(--soft);font-size:14px}
+.library select{color:var(--ink);background:var(--panel);margin-left:6px}
+.score-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 4px}
+.score-cards button{display:grid;grid-template-rows:auto 1fr auto;gap:10px;background:var(--panel);border:1px solid var(--line);padding:18px;text-align:left;border-radius:16px}
+.score-cards button:hover,.written-row[data-current=true]{border-color:var(--gold)}
+.score-cards strong{font:24px/1.2 Georgia,serif}
+.score-cards small,.score-cards svg,.bar-label,.written-row code{color:var(--gold)}
+.rehearsal .tools{align-items:center}
+.rehearsal .transport,.written-row button[aria-current=step]{background:var(--button);color:#201d18}
+.written-scroll{position:relative;max-height:356px;overflow:auto;margin:16px 0;scrollbar-color:var(--gold) var(--panel)}
+.written-row{position:relative;display:flex;overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--panel);margin-bottom:8px}
+.written-row button,.written-row span{display:grid;align-content:center;justify-items:center;padding:8px 2px;min-width:54px;flex:1 0 0;border-right:1px solid var(--line)}
+.written-row span{color:var(--soft)}
+.written-row button:hover{background:var(--line)}
+.written-row button[aria-current=step] code{color:inherit}
+.written-row .bar-label{flex:0 0 72px;background:var(--bg)}
+.written-row button:focus-visible{outline-offset:-3px}
+.personal .tools input[type=file]{max-width:100%;width:300px}
+@media(max-width:900px){.score-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.score-cards{grid-template-columns:1fr}.score-cards button{gap:4px}}
+@media print{
+ .rehearsal,.library-link{display:none}
+ .written-scroll,.written-row{overflow:visible;max-height:none}
+ .written-row{break-inside:avoid;font-size:10pt}
+ .written-row button,.written-row span{min-width:0}
+ .written-row .bar-label{flex-basis:42px}
+}

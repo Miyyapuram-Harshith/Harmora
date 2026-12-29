@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AudioLines, ArrowLeft, FileAudio, LockKeyhole, Moon, Sun, Upload, LoaderCircle, CirclePlay } from "lucide-react";
 
 import {LoopControls,PersonalSheet,SongHeader,type Song} from "./studio";
+import {Library,OpenScore,type Choice} from "./library";
 import Tuner from "./tuner";
 import Trending from "./trending";
 import Catalog from "./catalog";
@@ -81,6 +82,7 @@ function Review({result,file,reading}:{result:Result;file:File;reading:boolean})
 }
 
 export default function Home(){
+  const [choice,setChoice]=useState<Choice>();
   const input=useRef<HTMLInputElement>(null);
   const [song,setSong]=useState<Song>();
   const [mode,setMode]=useState<"Recording"|"MIDI"|"Write chords">("Recording");
@@ -120,6 +122,10 @@ export default function Home(){
       <button className="theme" onClick={()=>setLight(!light)} aria-label={light?"Use dark theme":"Use light theme"}>{light?<Moon size={19}/>:<Sun size={19}/>}</button>
     </header>
     <main>
+      {choice?<OpenScore choice={choice} back={()=>{
+        setChoice(undefined);
+        requestAnimationFrame(()=>document.getElementById("library")?.focus());
+      }}/>:<>
       {song && <>
         <button className="back flex items-center gap-2" disabled={busy} onClick={()=>selectSong()}><ArrowLeft size={16}/>All songs</button>
         <SongHeader song={song} play={()=>setListening(song.spotify??"")}/>
@@ -138,6 +144,7 @@ export default function Home(){
           <Strings/>
           <h1 className="relative">Music,<br/><em>understood.</em></h1>
           <p className="relative">Explore notes, chords, piano keys and guitar tabs.</p>
+          <a className="relative library-link" href="#library">Browse practice library ↓</a>
         </section>)}
       {!song && review && <Catalog listening={listening} onListen={setListening} select={value=>{
         setSong(value);setListening("");window.scrollTo(0,0);
@@ -167,6 +174,8 @@ export default function Home(){
         </div>
         {!song && !listening && <Trending select={selectSong}/>}
       </div>}
+      {!song&&!review&&!listening&&<Library disabled={busy} select={value=>{setChoice(value);window.scrollTo(0,0)}}/>}
+      </>}
     </main>
   </div>
 }
