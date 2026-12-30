@@ -166,8 +166,8 @@ th{position:sticky;top:0;background:var(--panel);font-weight:500}
 .library label,.score-cards span,.written p,.rehearsal p{color:var(--soft);font-size:14px}
 .library select{color:var(--ink);background:var(--panel);margin-left:6px}
 .score-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 4px}
-.score-cards button{display:grid;grid-template-rows:auto 1fr auto;gap:10px;background:var(--panel);border:1px solid var(--line);padding:18px;text-align:left;border-radius:16px}
-.score-cards button:hover,.written-row[data-current=true]{border-color:var(--gold)}
+.score-cards a{display:grid;grid-template-rows:auto 1fr auto;gap:10px;background:var(--panel);border:1px solid var(--line);padding:18px;text-align:left;border-radius:16px}
+.score-cards a:hover,.written-row[data-current=true]{border-color:var(--gold)}
 .score-cards strong{font:24px/1.2 Georgia,serif}
 .score-cards small,.score-cards svg,.bar-label,.written-row code{color:var(--gold)}
 .rehearsal .tools{align-items:center}
@@ -182,7 +182,7 @@ th{position:sticky;top:0;background:var(--panel);font-weight:500}
 .written-row button:focus-visible{outline-offset:-3px}
 .personal .tools input[type=file]{max-width:100%;width:300px}
 @media(max-width:900px){.score-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.score-cards{grid-template-columns:1fr}.score-cards button{gap:4px}}
+@media(max-width:480px){.score-cards{grid-template-columns:1fr}.score-cards a{gap:4px}}
 @media print{
  .rehearsal,.library-link{display:none}
  .written-scroll,.written-row{overflow:visible;max-height:none}
@@ -190,3 +190,23 @@ th{position:sticky;top:0;background:var(--panel);font-weight:500}
  .written-row button,.written-row span{min-width:0}
  .written-row .bar-label{flex-basis:42px}
 }
+
+footer{max-width:1050px;margin:64px auto 0;border-top:1px solid var(--line);padding-top:24px;color:var(--soft);font-size:14px}
+nav a,footer a,footer strong,.native-title,.tab-grid b{color:var(--gold)}
+nav a:hover,footer a:hover{text-decoration:underline}
+.collection{padding-top:54px}
+.collection h1{font-size:clamp(44px,7vw,88px);margin:20px 0}
+.collection .score-cards{margin:36px 0}
+.collection p{max-width:68ch}
+.score-cards a[aria-disabled=true]{pointer-events:none;opacity:.6}
+.score-cards strong span[lang=te],.native-title,.tab-grid span[lang=te]{display:block;font:500 20px/1.65 system-ui,sans-serif}
+.score-cards strong span[lang=te]{color:var(--gold);font-size:17px;margin-bottom:4px}
+.native-title{margin-top:20px;font-size:26px}
+.tab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,243px),1fr));gap:10px;margin:18px 0}
+.tab-grid button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;min-width:0;break-inside:avoid}
+.tab-grid button[aria-current=step],.tab-grid button:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--panel))}
+.tab-grid small{color:var(--soft)}
+.tab-grid code{display:block;white-space:pre;font:14px/1.25 monospace;margin-top:10px;overflow:auto}
+.tab-grid:has(.long-tab){grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+@media(max-width:400px){.brand{font-size:24px;gap:6px}header nav{gap:10px}.brand svg{width:24px}}
+@media print{.tab-grid code{font-size:9pt;overflow:visible}.tab-grid button{break-inside:avoid}}

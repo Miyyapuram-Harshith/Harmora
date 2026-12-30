@@ -76,7 +76,7 @@ Run the web suite with `cd web && node --experimental-strip-types --test *.test.
 
 ## Practice library
 
-Choose **Browse practice library** and **Show all 8 scores**. These original eight-bar exercises play locally without a recording, API key or model. Select a note to cue playback. Mute the melody to play along with sustained chords, or enable the metronome and one-bar count-in. Set first and last bars and enable **Loop bars** to raise the tempo by up to 10 BPM per pass, capped at 180. Pressing play starts a new pass at the chosen base tempo.
+Choose **Browse practice library** and **Show all 14 scores**. These original eight-bar exercises play locally without a recording, API key or model. Select a note to cue playback. Mute the melody to play along with sustained chords, or enable the metronome and one-bar count-in. Set first and last bars and enable **Loop bars** to raise the tempo by up to 10 BPM per pass, capped at 180. Pressing play starts a new pass at the chosen base tempo.
 
 Each note shows its piano pitch, a standard-tuning guitar position and a chromatic Hindustani swara relative to the listed Sa. Strumming patterns are exercises. Chord sheet edits, capo and transposition affect the displayed sheet only. **Original MIDI** exports both written parts at the original tempo.
 
@@ -87,4 +87,17 @@ Run the score checks from the repository root with Node 22.18+ and the locked Py
 ```sh
 (cd web && node --experimental-strip-types --test *.test.mjs)
 .venv/bin/python tests/check_scores.py
+```
+
+## Telugu songs and search visibility
+
+Developed by MultiCodeStudio. The collection at `/telugu` contains six original exercises with Telugu text, one phrase per bar. Playback is instrumental. The tab and melody grids share one set of pitches. Each fret begins at an eighth-note slot. The melody and MIDI carry note durations.
+
+All 14 scores have static URLs under `/songs/`. Set `HARMORA_SITE_URL` to the public HTTPS origin before building for deployment. Without it, Harmora omits absolute canonical links and sitemap entries to avoid advertising a test domain. Public pages include titles, descriptions and social metadata. Searches, uploaded recordings and private drafts have no public detail routes. AdSense is disabled.
+
+To check the public HTML offline, run this in web using a reserved test domain only for the test build.
+
+```sh
+HARMORA_SITE_URL=https://harmora.example npm run build
+HARMORA_SITE_URL=https://harmora.example node check-seo.mjs
 ```

@@ -39,3 +39,10 @@ export function columns(a:Attack){
     mark:[a.pitches.length>1?"Pick "+(i+1):"",shift].filter(Boolean).join(" ")
   }));
 }
+
+// One fixed-width column per eighth. A number marks a new attack.
+export function tabLines(slots:number,notes:{slot:number;string:number;fret:number}[]){
+  const lines=strings.map(()=>Array<string>(slots).fill("---"));
+  for(const n of notes)lines[n.string][n.slot]=String(n.fret).padEnd(3,"-");
+  return lines.map((line,i)=>strings[i]+"|"+line.join("")+"|").reverse().join("\n");
+}

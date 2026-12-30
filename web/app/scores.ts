@@ -1,10 +1,54 @@
 // Original Harmora miniatures. Each token takes one eighth note.
 // A dash sustains the preceding note within that bar. A dot is a rest.
 export type Score={
+  telugu?:{title:string;lines:string[]};
   title:string; key:string; sa:number; bpm:number; beats:number;
   level:string; focus:string; harmony:string; melody:string;
 };
+export const slug=(score:Score)=>score.title.toLowerCase().replaceAll(" ","-");
 export const scores:Score[]=[
+  {
+    title:"Matti Vaasana",key:"D major",sa:2,bpm:82,beats:4,level:"Easy",
+    telugu:{title:"మట్టి వాసన",lines:["తొలి చినుకు","నేల తాకి","మట్టి వాసన","తెచ్చిందే","చెట్టు కింద","చిన్న గుంట","నీలి నింగి","దాచిందే"]},
+    focus:"Play the first two bars on the B string and high e. Let the last D ring.",
+    harmony:"D G D A Bm G A D",
+    melody:"D4 - E4 F#4 A4 - - - | G4 - F#4 - E4 D4 - - | F#4 E4 D4 - A3 - B3 - | C#4 - E4 - A3 - - - | B3 - D4 - F#4 E4 - - | G4 - E4 D4 B3 - - - | A3 B3 C#4 - E4 - - - | F#4 - E4 - D4 - - -"
+  },
+  {
+    title:"Vennela Ooyala",key:"C major",sa:0,bpm:68,beats:3,level:"Easy",
+    telugu:{title:"వెన్నెల ఊయల",lines:["వెన్నెల","ఊయల","వేప చెట్టు","కొమ్మన","నిదుర","రాగమే","నానమ్మ","గొంతున"]},
+    focus:"Count three soft beats. Keep the first note of each pair of bars a little louder.",
+    harmony:"C Am F G Em F G C",
+    melody:"E4 - G4 - E4 - | C4 - E4 D4 - - | A3 C4 F4 - E4 - | D4 - B3 G3 - - | B3 - D4 - E4 - | F4 - A4 G4 - - | G4 - D4 - B3 - | E4 D4 C4 - - -"
+  },
+  {
+    title:"Padava Daari",key:"A minor",sa:9,bpm:92,beats:4,level:"Easy",
+    telugu:{title:"పడవ దారి",lines:["పడవ దారి","నీటి మీద","గీత గీసి","పోయిందే","అలలు వచ్చి","ఆ గీతను","మెల్ల మెల్లగా","చెరిపాయే"]},
+    focus:"Alternate down and up picks on the short notes. Listen for G sharp over E7.",
+    harmony:"Am C G Am Dm Am E7 Am",
+    melody:"A3 - C4 B3 A3 - - - | G3 - C4 - E4 D4 - - | B3 - G3 A3 B3 - - - | C4 - B3 - A3 - - - | D4 E4 F4 - A4 - - - | E4 - C4 B3 A3 - - - | B3 C4 B3 - G#3 - B3 - | C4 - B3 A3 - - - -"
+  },
+  {
+    title:"Gaali Patam",key:"G major",sa:7,bpm:104,beats:4,level:"Intermediate",
+    telugu:{title:"గాలి పటం",lines:["డాబా మీద","దారం చేత","గాలి పటం","ఎగిరింది","మబ్బు చాటు","దాటి వచ్చి","నా నీడను","తాకింది"]},
+    focus:"Leave the opening eighth silent. Repeat that pickup in bar five one octave higher.",
+    harmony:"G D Em C G Am D7 G",
+    melody:". G3 A3 B3 D4 - - - | F#4 - E4 D4 A3 - - - | B3 - E4 D4 B3 - - - | C4 E4 G4 - - - - - | . G4 A4 B4 D5 - - - | C5 - B4 A4 E4 - - - | F#4 A4 C5 - A4 - - - | B4 - A4 G4 - - - -"
+  },
+  {
+    title:"Chiru Gajjelu",key:"E minor",sa:4,bpm:98,beats:3,level:"Intermediate",
+    telugu:{title:"చిరు గజ్జెలు",lines:["చిరు గజ్జెలు","మోగగానే","గడప దాటి","వచ్చె గాలి","అడుగులతో","తాళమేసి","తులసి చుట్టూ","తిరిగింది"]},
+    focus:"Play the first five eighths evenly. Let the open high e answer the fretted notes.",
+    harmony:"Em D C B7 Em Am B7 Em",
+    melody:"E4 F#4 G4 B4 G4 - | A4 - F#4 E4 D4 - | E4 G4 E4 - C4 - | B3 D#4 F#4 - A4 - | G4 B4 G4 F#4 E4 - | C4 - E4 A4 G4 - | F#4 A4 F#4 - D#4 - | E4 - B3 E4 - -"
+  },
+  {
+    title:"Edu Adugulu",key:"D minor",sa:2,bpm:108,beats:7,level:"Advanced",
+    telugu:{title:"ఏడు అడుగులు",lines:["ఏడు అడుగులు వేసి","ఏటి ఒడ్డున ఆగి","రేగు పండును కోసి","రెండు ముక్కలు చేసి","ఒకటి నీకు ఇచ్చా","ఒకటి నేను తిన్నా","పులుపు తగిలిన వేళ","కలిసి నవ్వుకున్నాం"]},
+    focus:"Accent beats one, four and six. Practice the 3 + 2 + 2 grouping without the accompaniment first.",
+    harmony:"Dm C Bb A7 Dm Gm A7 Dm",
+    melody:"D4 - F4 E4 D4 - A3 - C4 - D4 - F4 - | E4 - G4 E4 C4 - G3 - C4 - D4 E4 - - | F4 - D4 C4 Bb3 - F3 - Bb3 - D4 - F4 - | E4 - C#4 B3 A3 - C#4 - E4 - G4 E4 - - | F4 A4 G4 - F4 - E4 - D4 - A3 - D4 - | G3 Bb3 D4 - G4 - F4 - D4 - Bb3 - G3 - | A3 - C#4 E4 G4 - A4 - G4 - E4 C#4 - - | D4 F4 A4 - F4 - E4 - C#4 - D4 - - -"
+  },
   {
     title:"Amber Kite",key:"G major",sa:7,bpm:78,beats:4,level:"Easy",
     focus:"Sustain the high notes over each chord change.",

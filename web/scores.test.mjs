@@ -30,3 +30,32 @@ test("invalid scores fail before playback",()=>{
   for(const melody of ["A4","- - - - - - - -","Z3 - - - - - - -"])
     assert.throws(()=>arrange({...scores[0],harmony:"C",melody},transform));
 });
+
+import {slug} from "./app/scores.ts";
+import {strings,tabLines} from "./app/notation.ts";
+
+test("Telugu texts and six-string tabs follow the written bars",()=>{
+  assert.equal(new Set(scores.map(slug)).size,scores.length);
+  const songs=scores.filter(s=>s.telugu);
+  assert.ok(songs.length>=6);
+  for(const s of songs){
+    const {lead,bars}=arrange(s,transform);
+    assert.equal(s.telugu.lines.length,bars.length);
+    bars.forEach((bar,i)=>{
+      assert.match(s.telugu.lines[i],/\p{Script=Telugu}/u);
+      const notes=lead.filter(n=>n.bar===i);
+      const slots=notes.map(n=>({
+        ...positions({start:n.start,pitches:[n.midi],frets:null})[0],
+        slot:Math.round((n.start-bar.start)*s.bpm/30)
+      }));
+      const lines=tabLines(s.beats*2,slots).split("\n");
+      assert.equal(lines.length,6);
+      const actual=[];
+      for(let step=0;step<s.beats*2;step++)for(const line of lines){
+        const fret=parseInt(line.slice(2+3*step,5+3*step),10);
+        if(Number.isFinite(fret))actual.push(tuning[strings.indexOf(line[0])]+fret);
+      }
+      assert.deepEqual(actual,notes.map(n=>n.midi));
+    });
+  }
+});

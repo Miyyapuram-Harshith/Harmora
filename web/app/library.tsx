@@ -1,34 +1,32 @@
+"use client";
+import {Cards} from "./cards";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {ArrowLeft,ArrowUpRight,Download,Pause,Play,Repeat2,RotateCcw} from "lucide-react";
+import {ArrowLeft,Download,Pause,Play,Repeat2,RotateCcw} from "lucide-react";
 import {scores,type Score} from "./scores";
 import {arrange,exportMidi} from "./arrangement";
 import {ensemble,type Frame,type Channel} from "./ensemble";
 import {transform} from "./harmony";
-import {positions,pitch,names} from "./notation";
+import {positions,pitch,names,tabLines} from "./notation";
 import {PersonalSheet,Studio} from "./studio";
 import References from "./references";
 
-export type Choice=Score|"MIDI"|"Text";
+export type Choice="MIDI"|"Text";
 export function Library({select,disabled}:{select:(c:Choice)=>void;disabled:boolean}){
-  const [all,setAll]=useState(false);
   const [filter,setFilter]=useState("All levels");
   const shown=scores.filter(s=>filter==="All levels"||s.level===filter);
   return <section className="library" id="library" tabIndex={-1}>
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="label">Harmora originals · 8 scores</p><h2>Practice library</h2></div>
-      <label>Difficulty <select value={filter} onChange={e=>{setFilter(e.target.value);setAll(false)}}>
+      <div><p className="label">Harmora originals · {scores.length} scores</p><h2>Practice library</h2></div>
+      <label>Difficulty <select value={filter} onChange={e=>{setFilter(e.target.value)}}>
         {["All levels","Easy","Intermediate","Advanced"].map(level=><option key={level}>{level}</option>)}
       </select></label>
     </div>
-    <div className="score-cards">
-      {(all?shown:shown.slice(0,4)).map((s)=><button key={s.title} onClick={()=>select(s)} disabled={disabled}>
-        <span className="flex justify-between items-center">{s.level}<ArrowUpRight size={17}/></span>
-        <strong>{s.title}</strong>
-        <small>{s.key} · {s.beats}/4 · {s.bpm} BPM</small>
-      </button>)}
-    </div>
+    <Cards items={shown.slice(0,4)} disabled={disabled}/>
+    {shown.length>4&&<details key={filter}>
+      <summary className="cursor-pointer py-3">Show all {shown.length} scores</summary>
+      <Cards items={shown.slice(4)} disabled={disabled}/>
+    </details>}
     <div className="flex gap-4 flex-wrap items-center">
-      {shown.length>4&&<button aria-expanded={all} onClick={()=>setAll(!all)}>{all?"Show fewer":"Show all 8 scores"}</button>}
       <button disabled={disabled} onClick={()=>select("MIDI")}>Import MIDI</button>
       <button disabled={disabled} onClick={()=>select("Text")}>Import chord sheet</button>
     </div>
@@ -36,7 +34,7 @@ export function Library({select,disabled}:{select:(c:Choice)=>void;disabled:bool
 }
 
 const swaras="Sa r R g G M m P d D n N".split(" ");
-function Player({score}:{score:Score}){
+export function Player({score}:{score:Score}){
   const data=useMemo(()=>arrange(score,transform),[score]);
   const [settings,setSettings]=useState({bpm:score.bpm,from:0,to:data.bars.length-1,loop:false,step:0,count:false});
   const [mix,setMix]=useState({lead:true,backing:true,click:false});
@@ -49,7 +47,7 @@ function Player({score}:{score:Score}){
   const bar=Math.max(0,data.bars.findIndex(b=>frame.time>=b.start&&frame.time<b.end));
   const notation=useMemo(()=>data.bars.map((_,i)=>data.lead.filter(n=>n.bar===i).map(n=>{
     const [pos]=positions({start:n.start,pitches:[n.midi],frets:null});
-    return {...n,...pos,swara:swaras[(n.midi-score.sa)%12]};
+    return {...n,...pos,slot:Math.round((n.start-data.bars[i].start)*score.bpm/30),swara:swaras[(n.midi-score.sa)%12]};
   })),[data,score]);
   useEffect(()=>()=>engine.current?.stop(),[]);
   useEffect(()=>{
@@ -104,6 +102,7 @@ function Player({score}:{score:Score}){
   return <>
     <section className="song-title">
       <div className="label">Harmora original · {score.level} · {score.beats}/4</div>
+      {score.telugu&&<p className="native-title" lang="te">{score.telugu.title}</p>}
       <h1>{score.title}</h1>
       <p>{score.focus}</p>
       <div className="flex gap-4 items-center flex-wrap mt-4">
@@ -134,6 +133,17 @@ function Player({score}:{score:Score}){
       </div>
       {error&&<p role="alert">{error}</p>}
       <p>Change the mix while playing. Tempo and range changes restart the selection on your next play. Loops stop accelerating at 180 BPM.</p>
+    </section>
+    <section className="written">
+      <h2>Guitar tabs{score.telugu?" and Telugu lyrics":""}</h2>
+      <p>Each column lasts an eighth note. Play the numbered frets and let held notes ring as shown in the melody. Select a bar to cue it.</p>
+      <div className="tab-grid">
+        {data.bars.map((b,i)=><button className={score.beats>4?"long-tab":undefined} key={i} aria-current={bar===i?"step":undefined} onClick={()=>seek(b.start)}>
+          <span className="flex justify-between"><b>{b.label}</b><small>Bar {i+1}</small></span>
+          {score.telugu&&<span lang="te">{score.telugu.lines[i]}</span>}
+          <code>{tabLines(score.beats*2,notation[i])}</code>
+        </button>)}
+      </div>
     </section>
     <section className="written">
       <h2>Melody</h2>
@@ -172,7 +182,6 @@ export function OpenScore({choice,back}:{choice:Choice;back:()=>void}){
     <button className="back flex gap-2 items-center" onClick={back}><ArrowLeft size={16}/>Back to library</button>
     {choice==="MIDI"?<References standalone reading={false} duration={601} time={time} seek={setTime}
       data={{attacks:[],progression:[],key_candidates:[]}}/>:
-    choice==="Text"?<PersonalSheet visible song={{url:"local:personal",title:"My sheet",artist:"",provider:"Local"}}/>:
-    <Player score={choice}/>}
+    <PersonalSheet visible song={{url:"local:personal",title:"My sheet",artist:"",provider:"Local"}}/>}
   </>;
 }
